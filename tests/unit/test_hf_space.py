@@ -27,8 +27,15 @@ def test_space_bundle_contains_only_what_the_image_needs(tmp_path):
 
 def test_space_card_and_dockerfile_agree():
     card = (ROOT / "deployment" / "huggingface" / "README.md").read_text()
-    dockerfile = (ROOT / "deployment" / "huggingface" / "Dockerfile").read_text()
+    dockerfile = (ROOT / "deployment" / "docker" / "Dockerfile.demo").read_text()
     assert "sdk: docker" in card and "app_port: 8077" in card
     assert "SQLSMITH_PORT=8077" in dockerfile and "EXPOSE 8077" in dockerfile
     assert "SQLSMITH_ENV=demo" in dockerfile and "SQLSMITH_BACKEND=mock" in dockerfile
     assert "SQLSMITH_API_KEYS" not in dockerfile
+
+
+def test_render_blueprint_uses_the_locked_demo_image():
+    blueprint = (ROOT / "render.yaml").read_text()
+    assert "dockerfilePath: ./deployment/docker/Dockerfile.demo" in blueprint
+    assert "plan: free" in blueprint and "healthCheckPath: /health" in blueprint
+    assert "SQLSMITH_API_KEYS" not in blueprint

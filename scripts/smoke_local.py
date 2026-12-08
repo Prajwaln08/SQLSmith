@@ -60,7 +60,7 @@ def main() -> int:
         return 1
     session = call(url, "/demo/session")[1]
     if not isinstance(session, dict) or not session.get("principals"):
-        print("FAIL: demo session unavailable (needs SQLSMITH_ENV=local/ci)", file=sys.stderr)
+        print("FAIL: demo session unavailable (needs SQLSMITH_ENV=local/ci/demo)", file=sys.stderr)
         return 1
     keys = {p["subject"]: (p["api_key"], p["tenant"]) for p in session["principals"]}
 
@@ -69,11 +69,14 @@ def main() -> int:
         return {"X-API-Key": key, "X-Tenant-Id": tenant or bound}
 
     q = "/v1/generate-execute"
+    public_demo = session.get("environment") == "demo"
+    metrics_alice = call(url, "/metrics", headers={"X-API-Key": keys["alice"][0]})
     checks = [
         ("health", call(url, "/health")[0] == 200),
         ("ready", call(url, "/ready")[1]["ready"] is True),
         ("demo_ui", "SQLSmith" in call(url, "/")[1]),
-        ("metrics_requires_auth", call(url, "/metrics")[0] == 401),
+        # The public demo hands its keys to every visitor, so it must not serve /metrics at all.
+        ("metrics_requires_auth", call(url, "/metrics")[0] == (404 if public_demo else 401)),
         (
             "unauthenticated_denied",
             call(url, q, {"question": "How many customers are there?"})[0] == 401,
@@ -102,9 +105,10 @@ def main() -> int:
             call(url, q, {"question": "drop the customers table"}, h("alice"))[0] == 422,
         ),
         (
-            "metrics_with_auth",
-            "sqlsmith_requests_total"
-            in call(url, "/metrics", headers={"X-API-Key": keys["alice"][0]})[1],
+            "metrics_absent_in_public_demo" if public_demo else "metrics_with_auth",
+            metrics_alice[0] == 404
+            if public_demo
+            else "sqlsmith_requests_total" in metrics_alice[1],
         ),
     ]
     for name, ok in checks:

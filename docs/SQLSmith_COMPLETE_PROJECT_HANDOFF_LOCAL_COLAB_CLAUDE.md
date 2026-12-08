@@ -379,27 +379,37 @@ Run once in Colab, preferably using CPU, after mounting Drive. This does **not**
 ```python
 from pathlib import Path
 import csv, datetime, json
-root = Path('/content/drive/MyDrive/Prajwal/Projects/SQLSmith')
-out = root / 'results' / 'migration_audit'
+
+root = Path("/content/drive/MyDrive/Prajwal/Projects/SQLSmith")
+out = root / "results" / "migration_audit"
 out.mkdir(parents=True, exist_ok=True)
 rows = []
-for p in root.rglob('*'):
+for p in root.rglob("*"):
     if not p.is_file():
         continue
     st = p.stat()
-    rows.append({'relative_path': str(p.relative_to(root)),
-                 'bytes': st.st_size,
-                 'modified_utc': datetime.datetime.fromtimestamp(
-                     st.st_mtime, datetime.timezone.utc).isoformat(),
-                 'suffix': p.suffix.lower()})
-rows.sort(key=lambda r: r['bytes'], reverse=True)
-with (out/'all_drive_files.csv').open('w', newline='', encoding='utf-8') as f:
-    w = csv.DictWriter(f, fieldnames=rows[0].keys() if rows else
-                       ['relative_path','bytes','modified_utc','suffix'])
-    w.writeheader(); w.writerows(rows)
-print('files:',len(rows),'size GiB:',round(sum(x['bytes'] for x in rows)/1024**3,2))
-print('largest files:')
-for r in rows[:30]: print(round(r['bytes']/1024**3,3),'GiB',r['relative_path'])
+    rows.append(
+        {
+            "relative_path": str(p.relative_to(root)),
+            "bytes": st.st_size,
+            "modified_utc": datetime.datetime.fromtimestamp(
+                st.st_mtime, datetime.timezone.utc
+            ).isoformat(),
+            "suffix": p.suffix.lower(),
+        }
+    )
+rows.sort(key=lambda r: r["bytes"], reverse=True)
+with (out / "all_drive_files.csv").open("w", newline="", encoding="utf-8") as f:
+    w = csv.DictWriter(
+        f,
+        fieldnames=rows[0].keys() if rows else ["relative_path", "bytes", "modified_utc", "suffix"],
+    )
+    w.writeheader()
+    w.writerows(rows)
+print("files:", len(rows), "size GiB:", round(sum(x["bytes"] for x in rows) / 1024**3, 2))
+print("largest files:")
+for r in rows[:30]:
+    print(round(r["bytes"] / 1024**3, 3), "GiB", r["relative_path"])
 ```
 
 **Risk:** This scan may be slow with thousands of tiny files on mounted Drive; it uses no GPU. Copy the CSV to the local repository `artifacts/manifests/` after screening for sensitive names. The manifest includes the newly generated inventory itself on reruns; record when captured.
@@ -409,28 +419,35 @@ for r in rows[:30]: print(round(r['bytes']/1024**3,3),'GiB',r['relative_path'])
 ```python
 from pathlib import Path
 import hashlib, csv
-root = Path('/content/drive/MyDrive/Prajwal/Projects/SQLSmith')
-manifest = root/'results/migration_audit/critical_sha256.csv'
+
+root = Path("/content/drive/MyDrive/Prajwal/Projects/SQLSmith")
+manifest = root / "results/migration_audit/critical_sha256.csv"
 patterns = [
-  'models/sft_v3/**/best_adapter/*',
-  'results/milestone_D/sft_v3_training/**/23_sft_v3_training_report.json',
-  'results/milestone_D/sft_v3_holdout_evaluation/**/*.json',
-  'results/milestone_D/v3_data_provenance/*.json',
-  'results/milestone_D/sft_v3_recipes/*.json',
-  'data/processed/sft_v3_recipes/*.jsonl',
-  'data/processed/sft_v3_candidate/**/*.jsonl',
+    "models/sft_v3/**/best_adapter/*",
+    "results/milestone_D/sft_v3_training/**/23_sft_v3_training_report.json",
+    "results/milestone_D/sft_v3_holdout_evaluation/**/*.json",
+    "results/milestone_D/v3_data_provenance/*.json",
+    "results/milestone_D/sft_v3_recipes/*.json",
+    "data/processed/sft_v3_recipes/*.jsonl",
+    "data/processed/sft_v3_candidate/**/*.jsonl",
 ]
 files = sorted({p for pat in patterns for p in root.glob(pat) if p.is_file()})
+
+
 def sha256(p):
-    h=hashlib.sha256()
-    with p.open('rb') as f:
-        for block in iter(lambda:f.read(8*1024*1024), b''):h.update(block)
+    h = hashlib.sha256()
+    with p.open("rb") as f:
+        for block in iter(lambda: f.read(8 * 1024 * 1024), b""):
+            h.update(block)
     return h.hexdigest()
-with manifest.open('w', newline='', encoding='utf-8') as f:
-    w=csv.writer(f); w.writerow(['relative_path','size_bytes','sha256'])
+
+
+with manifest.open("w", newline="", encoding="utf-8") as f:
+    w = csv.writer(f)
+    w.writerow(["relative_path", "size_bytes", "sha256"])
     for p in files:
         w.writerow([str(p.relative_to(root)), p.stat().st_size, sha256(p)])
-print('hashed',len(files),'critical files:',manifest)
+print("hashed", len(files), "critical files:", manifest)
 ```
 
 Make a **separate** full manifest for all >100 GB only if needed; this is disk/Drive I/O heavy but consumes no Colab GPU credits. The critical sample does **not** cover every dependency; use section 5 and the discovered inventory for the final delete decision.
@@ -657,15 +674,17 @@ SQLSmith/
 from pathlib import Path
 import os
 
+
 def artifact_path(relative: str) -> Path:
-    base = Path(os.environ['SQLSMITH_ARTIFACT_ROOT']).expanduser().resolve()
+    base = Path(os.environ["SQLSMITH_ARTIFACT_ROOT"]).expanduser().resolve()
     rel = Path(relative)
-    if rel.is_absolute() or '..' in rel.parts:
-        raise ValueError('Artifact path must be a safe relative path')
+    if rel.is_absolute() or ".." in rel.parts:
+        raise ValueError("Artifact path must be a safe relative path")
     candidate = (base / rel).resolve()
     if not candidate.is_relative_to(base):
-        raise ValueError('Artifact path escapes artifact root')
+        raise ValueError("Artifact path escapes artifact root")
     return candidate
+
 
 # Example: artifact_path('models/sft_v3/V3-02/main_400/best_adapter')
 ```
@@ -695,10 +714,10 @@ from google.colab import drive
 from pathlib import Path
 import os
 
-drive.mount('/content/drive')
-root = Path('/content/drive/MyDrive/Prajwal/Projects/SQLSmith')
-assert root.exists(), 'SQLSmith Drive root missing'
-os.environ['SQLSMITH_PROJECT_ROOT'] = str(root)
+drive.mount("/content/drive")
+root = Path("/content/drive/MyDrive/Prajwal/Projects/SQLSmith")
+assert root.exists(), "SQLSmith Drive root missing"
+os.environ["SQLSMITH_PROJECT_ROOT"] = str(root)
 # Future: point SQLSMITH_ARTIFACT_ROOT to backed-up/copied artifact directory.
 ```
 

@@ -1,0 +1,16 @@
+# Render Blueprint for the public SQLSmith demo (free web service, Docker runtime).
+# The image runs SQLSMITH_ENV=demo: mock backend, synthetic data, per-process demo keys only.
+# Render rebuilds and redeploys on every push to main. See docs/DEPLOYMENT.md.
+services:
+  - type: web
+    name: sqlsmith
+    runtime: docker
+    plan: free
+    branch: main
+    autoDeploy: true
+    dockerfilePath: ./deployment/docker/Dockerfile.demo
+    dockerContext: .
+    healthCheckPath: /health
+    envVars:
+      - key: PORT
+        value: "8077"

@@ -3,9 +3,9 @@
     python scripts/deploy_hf_space.py --out /tmp/sqlsmith-space           # assemble only
     HF_TOKEN=... python scripts/deploy_hf_space.py --space USER/sqlsmith   # assemble + deploy
 
-The Space contains only what the image needs: the Space card and Dockerfile from
-deployment/huggingface/, plus pyproject.toml, LICENSE and src/. It runs with SQLSMITH_ENV=demo,
-which the gateway locks to the mock backend and built-in synthetic data. The token is read from
+The Space contains only what the image needs: the Space card from deployment/huggingface/,
+deployment/docker/Dockerfile.demo (as Dockerfile), pyproject.toml, LICENSE and src/. It runs
+with SQLSMITH_ENV=demo, which the gateway locks to the mock backend and synthetic data. The token is read from
 the HF_TOKEN environment variable only and is never printed. Uploading needs huggingface_hub.
 """
 
@@ -28,7 +28,7 @@ def assemble(out: Path) -> Path:
         raise SystemExit(f"refusing to write into non-empty directory: {out}")
     out.mkdir(parents=True, exist_ok=True)
     shutil.copy2(SPACE_DIR / "README.md", out / "README.md")
-    shutil.copy2(SPACE_DIR / "Dockerfile", out / "Dockerfile")
+    shutil.copy2(ROOT / "deployment" / "docker" / "Dockerfile.demo", out / "Dockerfile")
     shutil.copy2(ROOT / "pyproject.toml", out / "pyproject.toml")
     shutil.copy2(ROOT / "LICENSE", out / "LICENSE")
     shutil.copytree(ROOT / "src", out / "src", ignore=IGNORE)

@@ -10,6 +10,7 @@ on:
       - "src/**"
       - "pyproject.toml"
       - "deployment/huggingface/**"
+      - "deployment/docker/Dockerfile.demo"
       - "scripts/deploy_hf_space.py"
   workflow_dispatch:
 

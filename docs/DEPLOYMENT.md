@@ -31,10 +31,10 @@ a healthcheck on `/health`. It runs with `SQLSMITH_ENV=local` and the mock backe
 `read_only`, `cap_drop: [ALL]`, `no-new-privileges`, a tmpfs `/tmp`, PID and memory limits, and
 publishes only on `127.0.0.1`. It is a demo and CI artifact, not a deployable service.
 
-## Public demo on Hugging Face Spaces
+## Public demo (Render)
 
-The public showcase is a Hugging Face Docker Space built from `deployment/huggingface/`. It runs
-with `SQLSMITH_ENV=demo`, which `Settings.validate()` locks down:
+The public showcase image is `deployment/docker/Dockerfile.demo`. It runs with
+`SQLSMITH_ENV=demo`, which `Settings.validate()` locks down:
 
 - the mock backend only (the Qwen backend is refused);
 - the built-in synthetic tenants only (`SQLSMITH_ENTITLEMENTS_FILE` is refused);
@@ -48,7 +48,20 @@ All visitors share the demo principals, so they also share their rate-limit buck
 user can slow the demo for everyone until the bucket refills. That is acceptable for a showcase
 with synthetic data, but it is one more reason this is not a deployable service.
 
-Deploy by hand:
+### Render (current host)
+
+`render.yaml` at the repository root is a Render Blueprint: a free Docker web service built from
+`Dockerfile.demo`, health-checked on `/health`, redeployed on every push to `main`. One-time setup:
+on https://render.com choose **New → Blueprint**, connect the GitHub repository and apply.
+Free services sleep after 15 minutes without traffic; the next visit wakes them in about a minute.
+
+Check a deployment with `python scripts/smoke_local.py --url https://<service>.onrender.com`; in
+demo mode it also verifies that `/metrics` is absent.
+
+### Hugging Face Spaces (alternative, needs a PRO account)
+
+Hugging Face now requires a PRO subscription for Docker Spaces. The bundle is kept so the demo can
+move there later; `deployment/huggingface/README.md` is the Space card. Deploy by hand:
 
 ```bash
 python scripts/deploy_hf_space.py --out /tmp/sqlsmith-space
