@@ -1,3 +1,4 @@
+import json
 from pathlib import Path
 
 from sqlsmith.cli import main
@@ -28,11 +29,32 @@ def test_artifact_commands(tmp_path, capsys):
     assert main(["artifacts", "manifest", str(root)]) == 0
     assert "manifest_sha256:" in capsys.readouterr().out
 
-    registry = REPO / "artifacts/manifests/artifact_registry.json"
-    assert main(["artifacts", "verify", "--root", str(root), "--registry", str(registry)]) == 0
+    unpinned = tmp_path / "registry.json"
+    unpinned.write_text(
+        json.dumps(
+            {
+                "production_approved": False,
+                "artifacts": [
+                    {
+                        "logical_id": "qwen7b_v3_natural_adapter",
+                        "relative_path": "models/sft_v3/V3-02/main_400/best_adapter",
+                        "kind": "peft_adapter_directory",
+                        "tier": 0,
+                        "sha256_file_manifest": "FILL_AFTER_RECURSIVE_HASH",
+                    }
+                ],
+            }
+        )
+    )
+    assert main(["artifacts", "verify", "--root", str(root), "--registry", str(unpinned)]) == 0
     out = capsys.readouterr().out
     assert "present_unpinned  qwen7b_v3_natural_adapter" in out
     assert '"mismatch": 0' in out
+
+    # The real registry pins V3-02, so a fake adapter in its place must be caught.
+    registry = REPO / "artifacts/manifests/artifact_registry.json"
+    assert main(["artifacts", "verify", "--root", str(root), "--registry", str(registry)]) == 1
+    assert "mismatch" in capsys.readouterr().out
 
     assert main(["artifacts", "copy", str(root), str(tmp_path / "copy")]) == 0
     assert "copied+verified 1 files" in capsys.readouterr().out

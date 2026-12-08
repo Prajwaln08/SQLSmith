@@ -3,6 +3,12 @@
 ## Unreleased
 
 ### Changed
+- The artifact registry now pins real SHA-256 values for all 7 adapters, the processed datasets,
+  the sealed holdout, the evaluation results and the public archives. They were computed on
+  2026-12-09 from the Google Drive copy with the repo's own hashing code. The notebooks'
+  reported hashes for V3-02, V3-03 and the Spider v1 train split were confirmed as file hashes.
+  The unzipped BIRD training databases were removed from Drive (re-create them from
+  `train.zip`), and a `bird_dev_archive` entry was added. No independent backup exists yet.
 - CI tests Python 3.11 to 3.15. The CPU and demo images use `python:3.15-slim`.
 - Dependabot proposes only patch updates for the GPU-only stack (torch, transformers, peft,
   accelerate, bitsandbytes). Larger bumps wait for a GPU smoke run.
