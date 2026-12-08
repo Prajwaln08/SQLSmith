@@ -1,0 +1,136 @@
+"""Security invariants: configuration gates, audit redaction, no schema-existence oracle."""
+
+import dataclasses
+import json
+
+import pytest
+from conftest import KEYS, headers, make_settings
+from fastapi.testclient import TestClient
+
+from sqlsmith import PRODUCTION_APPROVED
+from sqlsmith.api.app import create_app
+from sqlsmith.cli import main as cli_main
+from sqlsmith.config import ConfigError, Settings
+from sqlsmith.observability.audit import AUDIT_FIELDS
+
+
+# ---- production gate -------------------------------------------------------------------------------
+def test_production_is_not_approved():
+    assert PRODUCTION_APPROVED is False
+    assert Settings().production_approved is False
+
+
+def test_production_env_refuses_to_start(monkeypatch):
+    monkeypatch.setenv("SQLSMITH_ENV", "production")
+    with pytest.raises(ConfigError, match="NOT production approved"):
+        Settings.from_env()
+
+
+def test_production_flag_cannot_be_set(monkeypatch):
+    monkeypatch.setenv("SQLSMITH_PRODUCTION_APPROVED", "true")
+    with pytest.raises(ConfigError):
+        Settings.from_env()
+
+
+@pytest.mark.parametrize(
+    "overrides",
+    [
+        {"env": "staging"},  # no API keys outside demo envs
+        {"env": "staging", "api_keys": "alice:" + "x" * 30},  # mock backend not allowed in staging
+        {"backend": "qwen"},  # qwen needs a pinned adapter hash
+        {"backend": "qwen", "expected_adapter_sha256": "abc"},
+        {"env": "nonsense"},
+        {"backend": "gpt"},
+    ],
+)
+def test_unsafe_configurations_rejected(overrides):
+    with pytest.raises(ConfigError):
+        Settings(**overrides).validate()
+
+
+def test_serve_refuses_non_loopback_without_explicit_opt_in(monkeypatch, capsys):
+    monkeypatch.delenv("SQLSMITH_ENABLE_PUBLIC_LISTENER", raising=False)
+    assert cli_main(["serve", "--host", "0.0.0.0"]) == 2
+    assert "Refusing to bind" in capsys.readouterr().err
+
+
+def test_demo_ui_disabled_outside_demo_envs(tmp_path):
+    settings = dataclasses.replace(
+        make_settings(tmp_path), env="colab", api_keys=",".join(f"{s}:{k}" for s, k in KEYS.items())
+    )
+    app = create_app(settings)
+    with TestClient(app) as c:
+        assert c.get("/demo/session").status_code == 404
+        assert c.get("/").json()["production_approved"] is False
+
+
+def test_unknown_principal_keys_rejected(tmp_path):
+    with pytest.raises(RuntimeError):
+        create_app(make_settings(tmp_path), api_keys={"mallory": "m" * 30})
+
+
+# ---- audit redaction (OBS-07) ------------------------------------------------------------------------
+SENSITIVE = [
+    "alpha.one@example.invalid",
+    "beta.one@example.invalid",
+    "synthetic employee",
+    "9999",
+    "SELECT",
+    "DROP TABLE",
+    "customers",
+    "How many",
+    KEYS["alice"],
+    KEYS["bob"],
+]
+
+
+def test_audit_events_are_redacted(tmp_path):
+    audit_file = tmp_path / "audit.jsonl"
+    app = create_app(make_settings(tmp_path, audit_path=audit_file), api_keys=dict(KEYS))
+    with TestClient(app) as c:
+        for subject in ("alice", "bob", "analyst_alpha"):
+            for q in (
+                "How many customers are there?",
+                "Show customer emails",
+                "drop it all",
+                "What are the payroll salaries?",
+            ):
+                c.post("/v1/generate-execute", json={"question": q}, headers=headers(subject))
+        c.post("/v1/execute", json={"sql": "SELECT email FROM customers"}, headers=headers("alice"))
+        c.post(
+            "/v1/execute",
+            json={"sql": "SELECT region FROM customers"},
+            headers=headers("alice", "beta"),
+        )
+    events = app.state.gateway.audit.recent()
+    assert len(events) == 14
+    for event in events:
+        assert set(dataclasses.asdict(event)) == AUDIT_FIELDS
+    text = audit_file.read_text()
+    assert len(text.splitlines()) == 14
+    for marker in SENSITIVE:
+        assert marker not in text, marker
+    reasons = {json.loads(line)["reason"] for line in text.splitlines()}
+    # Precise internal reasons are kept for forensics even though the API collapses them.
+    assert {
+        "ok",
+        "denied_by_database",
+        "not_select",
+        "table_not_authorized",
+        "tenant_mismatch",
+    } <= reasons
+    mismatch = next(json.loads(x) for x in text.splitlines() if '"tenant_mismatch"' in x)
+    assert mismatch["principal_hash"] is not None  # who tried is recorded (hashed)
+
+
+# ---- no schema-existence oracle ---------------------------------------------------------------------
+def test_unauthorized_and_nonexistent_references_look_identical(client):
+    def probe(sql):
+        r = client.post("/v1/execute", json={"sql": sql}, headers=headers("alice"))
+        body = r.json()
+        return r.status_code, body["error"]["code"], body["error"]["message"]
+
+    exists_but_denied = probe("SELECT email FROM customers")
+    does_not_exist = probe("SELECT no_such_column FROM customers")
+    assert exists_but_denied == does_not_exist
+    assert probe("SELECT x FROM internal_payroll") == probe("SELECT x FROM no_such_table")
