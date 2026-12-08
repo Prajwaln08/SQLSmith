@@ -37,7 +37,7 @@ dependencies = [
 # Ranges follow the N32 research container (requirements frozen in notebook 36).
 gpu = [
   "torch>=2.4",
-  "transformers>=4.55,<4.59",
+  "transformers>=4.55,<5.27",
   "peft>=0.17,<0.24",
   "accelerate>=1.8,<2",
   "bitsandbytes>=0.46.1,<0.50",
