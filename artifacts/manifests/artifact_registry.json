@@ -1,0 +1,233 @@
+{
+  "schema_version": "1.0",
+  "project": "SQLSmith",
+  "created_utc": "2026-12-08T00:00:00Z",
+  "status_note": "Catalog only. No artifact below has a verified independent backup or restore test yet. Values starting with FILL/VERIFY are intentionally unpopulated: never invent them. reported_* fields are copied from notebook reports and identify research artifacts; they are not verified pins until the hashing method is confirmed (handoff section 5.3).",
+  "artifact_root_legacy": "/content/drive/MyDrive/Prajwal/Projects/SQLSmith",
+  "production_approved": false,
+  "artifacts": [
+    {
+      "logical_id": "qwen7b_v3_natural_adapter",
+      "role": "primary research candidate (7b_v3_natural, V3-02 main_400)",
+      "relative_path": "models/sft_v3/V3-02/main_400/best_adapter",
+      "kind": "peft_adapter_directory",
+      "base_model": "Qwen/Qwen2.5-Coder-7B-Instruct",
+      "base_revision": "VERIFY_FROM_N23_REPORT",
+      "reported_sha256": "6a1d48823b61def08c5f3c2ab012311862e4e001022399957737d3bc5c893958",
+      "reported_sha256_source": "Notebook 27 report; confirm whether it is adapter_model.safetensors or a directory digest",
+      "adapter_model_safetensors_sha256": "FILL_AFTER_HASHING_BACKUP_COPY",
+      "sha256_file_manifest": "FILL_AFTER_RECURSIVE_HASH",
+      "training_report_reported_sha256": "a2fedd3a8e68eb5e0cb7b4562916e6c5c9c6a4e9764b5be5357e80d0e579a2f5",
+      "tier": 0,
+      "license_status": "VERIFY_QWEN_BASE_LICENSE_AND_TRAINING_DATA_TERMS",
+      "access_classification": "internal",
+      "local_uri": "FILL_AFTER_COPY",
+      "durable_remote_uri": "FILL_AFTER_COPY",
+      "two_independent_copies_verified": false,
+      "restore_test_passed": false
+    },
+    {
+      "logical_id": "qwen1p5b_v3_natural_adapter",
+      "role": "secondary research candidate (1.5b_v3_natural, V3-03 main_400)",
+      "relative_path": "models/sft_v3/V3-03/main_400/best_adapter",
+      "kind": "peft_adapter_directory",
+      "base_model": "Qwen/Qwen2.5-Coder-1.5B-Instruct",
+      "base_revision": "VERIFY_FROM_N23_REPORT",
+      "reported_sha256": "5056ba1e9866db0186393c4716992dcb69c040e842a74224ea4aabeb8cd91339",
+      "reported_sha256_source": "Notebook 27 report; confirm hashing method",
+      "adapter_model_safetensors_sha256": "FILL_AFTER_HASHING_BACKUP_COPY",
+      "sha256_file_manifest": "FILL_AFTER_RECURSIVE_HASH",
+      "training_report_reported_sha256": "d507435354b85c04693c73e4d4186d0cb8377032330ae90657ca3ef2ece055d6",
+      "tier": 0,
+      "license_status": "VERIFY_QWEN_BASE_LICENSE_AND_TRAINING_DATA_TERMS",
+      "access_classification": "internal",
+      "local_uri": "FILL_AFTER_COPY",
+      "durable_remote_uri": "FILL_AFTER_COPY",
+      "two_independent_copies_verified": false,
+      "restore_test_passed": false
+    },
+    {
+      "logical_id": "qwen7b_v3_balanced_adapter",
+      "role": "7B balanced-mixture comparator (V3-04 main_400)",
+      "relative_path": "models/sft_v3/V3-04/main_400/best_adapter",
+      "kind": "peft_adapter_directory",
+      "base_model": "Qwen/Qwen2.5-Coder-7B-Instruct",
+      "sha256_file_manifest": "FILL_AFTER_RECURSIVE_HASH",
+      "tier": 0,
+      "two_independent_copies_verified": false,
+      "restore_test_passed": false
+    },
+    {
+      "logical_id": "qwen7b_v2_adapter",
+      "relative_path": "models/sft_v2/7b/epoch1/best_adapter",
+      "kind": "peft_adapter_directory",
+      "base_model": "Qwen/Qwen2.5-Coder-7B-Instruct",
+      "sha256_file_manifest": "FILL_AFTER_RECURSIVE_HASH",
+      "tier": 1,
+      "two_independent_copies_verified": false,
+      "restore_test_passed": false
+    },
+    {
+      "logical_id": "qwen1p5b_v2_adapter",
+      "relative_path": "models/sft_v2/1.5b/epoch1/best_adapter",
+      "kind": "peft_adapter_directory",
+      "base_model": "Qwen/Qwen2.5-Coder-1.5B-Instruct",
+      "sha256_file_manifest": "FILL_AFTER_RECURSIVE_HASH",
+      "tier": 1,
+      "two_independent_copies_verified": false,
+      "restore_test_passed": false
+    },
+    {
+      "logical_id": "qwen7b_v1_adapter",
+      "relative_path": "models/qlora_7b_sft_v1/main_200/final_adapter",
+      "kind": "peft_adapter_directory",
+      "base_model": "Qwen/Qwen2.5-Coder-7B-Instruct",
+      "sha256_file_manifest": "FILL_AFTER_RECURSIVE_HASH",
+      "tier": 1,
+      "two_independent_copies_verified": false,
+      "restore_test_passed": false
+    },
+    {
+      "logical_id": "qwen1p5b_v1_adapter",
+      "relative_path": "models/qlora_1p5b_sft_v1/final_adapter",
+      "kind": "peft_adapter_directory",
+      "base_model": "Qwen/Qwen2.5-Coder-1.5B-Instruct",
+      "sha256_file_manifest": "FILL_AFTER_RECURSIVE_HASH",
+      "tier": 1,
+      "two_independent_copies_verified": false,
+      "restore_test_passed": false
+    },
+    {
+      "logical_id": "spider_sft_v1_train",
+      "role": "original Spider training split (Notebook 07)",
+      "relative_path": "data/processed/sft_v1/train_chat.jsonl",
+      "kind": "jsonl",
+      "reported_sha256": "8d616419aebed7ddaf55f1ae02331ea041c76f34b732219ed7ba37493cc504ba",
+      "reported_sha256_source": "Notebook 07 frozen train SHA-256 (handoff section 3, Milestone B)",
+      "sha256": "FILL_FROM_ACTUAL_FILE",
+      "tier": 0,
+      "license_status": "Spider: VERIFY_CC_BY_SA_4_0_ATTRIBUTION",
+      "two_independent_copies_verified": false,
+      "restore_test_passed": false
+    },
+    {
+      "logical_id": "spider_sft_v1_val",
+      "relative_path": "data/processed/sft_v1/val_chat.jsonl",
+      "kind": "jsonl",
+      "sha256": "FILL_FROM_ACTUAL_FILE",
+      "tier": 0,
+      "two_independent_copies_verified": false,
+      "restore_test_passed": false
+    },
+    {
+      "logical_id": "sft_v3_natural_train",
+      "relative_path": "data/processed/sft_v3_recipes/natural_train_chat.jsonl",
+      "kind": "jsonl",
+      "sha256": "FILL_FROM_ACTUAL_FILE",
+      "tier": 0,
+      "two_independent_copies_verified": false,
+      "restore_test_passed": false
+    },
+    {
+      "logical_id": "sft_v3_natural_val",
+      "relative_path": "data/processed/sft_v3_recipes/natural_val_chat.jsonl",
+      "kind": "jsonl",
+      "sha256": "FILL_FROM_ACTUAL_FILE",
+      "tier": 0,
+      "two_independent_copies_verified": false,
+      "restore_test_passed": false
+    },
+    {
+      "logical_id": "sft_v3_balanced_train",
+      "relative_path": "data/processed/sft_v3_recipes/balanced_train_chat.jsonl",
+      "kind": "jsonl",
+      "sha256": "FILL_FROM_ACTUAL_FILE",
+      "tier": 0,
+      "two_independent_copies_verified": false,
+      "restore_test_passed": false
+    },
+    {
+      "logical_id": "sft_v3_balanced_val",
+      "relative_path": "data/processed/sft_v3_recipes/balanced_val_chat.jsonl",
+      "kind": "jsonl",
+      "sha256": "FILL_FROM_ACTUAL_FILE",
+      "tier": 0,
+      "two_independent_copies_verified": false,
+      "restore_test_passed": false
+    },
+    {
+      "logical_id": "bird_internal_holdout_gold",
+      "role": "sealed 828-question BIRD-training-derived holdout; never for training or tuning",
+      "relative_path": "data/processed/sft_v3_candidate/INTERNAL_HOLDOUT_NOT_FOR_TRAINING",
+      "kind": "sealed_research_holdout",
+      "sha256_file_manifest": "FILL_AFTER_RECURSIVE_HASH",
+      "tier": 0,
+      "access_classification": "restricted",
+      "two_independent_copies_verified": false,
+      "restore_test_passed": false
+    },
+    {
+      "logical_id": "bird_train_69_databases",
+      "role": "69 verified BIRD training SQLite DBs (N21)",
+      "relative_path": "data/bird_train_candidate/databases",
+      "kind": "sqlite_directory",
+      "sha256_file_manifest": "FILL_AFTER_RECURSIVE_HASH",
+      "tier": 0,
+      "license_status": "BIRD: VERIFY_CC_BY_SA_4_0_AND_DATABASE_RIGHTS; never redistribute via public Git",
+      "two_independent_copies_verified": false,
+      "restore_test_passed": false
+    },
+    {
+      "logical_id": "bird_train_archive",
+      "relative_path": "data/bird_train/train.zip",
+      "kind": "zip",
+      "observed_size": "8.31 GiB (Colab run, N21)",
+      "sha256": "FILL_FROM_ACTUAL_FILE",
+      "tier": 1,
+      "two_independent_copies_verified": false,
+      "restore_test_passed": false
+    },
+    {
+      "logical_id": "spider_test_suite_databases",
+      "relative_path": "data/testsuitedatabases.zip",
+      "kind": "zip",
+      "evaluator_revision": "e97acc546ecbee8fa27fa8dbf025ef61493a876c",
+      "evaluator_flags": "--etype exec (no --plug_value, no --keep_distinct)",
+      "sha256": "FILL_FROM_ACTUAL_FILE",
+      "tier": 1,
+      "two_independent_copies_verified": false,
+      "restore_test_passed": false
+    },
+    {
+      "logical_id": "n21_license_review",
+      "relative_path": "results/milestone_D/v3_data_provenance/21_license_review.json",
+      "kind": "json",
+      "note": "APPROVED_EXPORT in this file is a notebook gate, not an independent legal review",
+      "sha256": "FILL_FROM_ACTUAL_FILE",
+      "tier": 0,
+      "two_independent_copies_verified": false,
+      "restore_test_passed": false
+    },
+    {
+      "logical_id": "n24_holdout_evaluation",
+      "role": "scorer, nine per-run prediction files, score tables, bootstrap CIs",
+      "relative_path": "results/milestone_D/sft_v3_holdout_evaluation",
+      "kind": "results_directory",
+      "sha256_file_manifest": "FILL_AFTER_RECURSIVE_HASH",
+      "tier": 0,
+      "two_independent_copies_verified": false,
+      "restore_test_passed": false
+    },
+    {
+      "logical_id": "n32_gpu_container_source",
+      "relative_path": "results/milestone_F/n32_gpu_container",
+      "kind": "results_directory",
+      "source_zip_sha256_verified_in_repo": "44c54b2af6251ac2de30b41bcffb063d290bbfbb77dbb2aac639e4f23eb4c06f",
+      "source_zip_note": "Byte-identical copy embedded in notebooks/36_G_SQLSmith_Single_File_Milestone.ipynb; hash re-verified 2026-12-08",
+      "sha256_file_manifest": "FILL_AFTER_RECURSIVE_HASH",
+      "tier": 0,
+      "two_independent_copies_verified": false,
+      "restore_test_passed": false
+    }
+  ]
+}

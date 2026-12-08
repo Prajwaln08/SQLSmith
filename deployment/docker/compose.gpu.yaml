@@ -1,0 +1,39 @@
+# GPU research gateway on an NVIDIA Docker host (Docker Engine + NVIDIA Container Toolkit).
+# STATUS: NOT VERIFIED. Carries forward the Notebook 32 design; see docs/DEPLOYMENT.md.
+#
+#   export SQLSMITH_ADAPTER_HOST=/abs/path/models/sft_v3/V3-02/main_400/best_adapter
+#   export SQLSMITH_EXPECTED_ADAPTER_SHA256=<pinned value from artifact_registry.json>
+#   export SQLSMITH_API_KEYS="alice:$(python -c 'import secrets;print(secrets.token_urlsafe(32))')"
+#   docker compose -f deployment/docker/compose.gpu.yaml up --build -d
+#   python scripts/gpu_host_smoke.py   # writes docker GPU host evidence JSON
+name: sqlsmith-gpu
+services:
+  gateway:
+    build:
+      context: ../..
+      dockerfile: deployment/docker/Dockerfile.gpu
+    image: sqlsmith:gpu
+    gpus: all
+    ports:
+      - "127.0.0.1:${SQLSMITH_HOST_PORT:-8000}:8000"
+    read_only: true
+    tmpfs:
+      - /tmp:rw,noexec,nosuid,size=2g,uid=10001,gid=10001
+    security_opt:
+      - no-new-privileges:true
+    cap_drop:
+      - ALL
+    shm_size: 2gb
+    volumes:
+      - "${SQLSMITH_ADAPTER_HOST:?set SQLSMITH_ADAPTER_HOST}:/models/selected:ro"
+      - hf_cache:/home/sqlsmith/.cache/huggingface
+    environment:
+      SQLSMITH_ENV: staging
+      SQLSMITH_BACKEND: qwen
+      SQLSMITH_MODEL_ID: Qwen/Qwen2.5-Coder-7B-Instruct
+      SQLSMITH_EXPECTED_ADAPTER_SHA256: "${SQLSMITH_EXPECTED_ADAPTER_SHA256:?required}"
+      SQLSMITH_API_KEYS: "${SQLSMITH_API_KEYS:?required}"
+      SQLSMITH_ENABLE_DEMO_UI: "false"
+      HF_TOKEN: "${HF_TOKEN:-}"
+volumes:
+  hf_cache:

@@ -1,0 +1,27 @@
+# SQLSmith GPU research gateway: Qwen2.5-Coder-7B-Instruct + V3 LoRA adapter, 4-bit NF4.
+#
+# STATUS: NOT VERIFIED ON A DOCKER GPU HOST. Notebook 32 verified the model path in Colab only
+# (docker_gpu_host_evidence_valid=false). Run scripts/gpu_host_smoke.py on a real NVIDIA host and
+# commit its evidence JSON before changing that status. See docs/DEPLOYMENT.md.
+#
+# Build from the repository root:
+#   docker build -f deployment/docker/Dockerfile.gpu -t sqlsmith:gpu .
+FROM pytorch/pytorch:2.6.0-cuda12.4-cudnn9-runtime
+ENV PYTHONDONTWRITEBYTECODE=1 \
+    PYTHONUNBUFFERED=1 \
+    HF_HOME=/home/sqlsmith/.cache/huggingface \
+    SQLSMITH_BACKEND=qwen \
+    SQLSMITH_HOST=0.0.0.0 \
+    SQLSMITH_ENABLE_PUBLIC_LISTENER=true \
+    SQLSMITH_ADAPTER_DIR=/models/selected \
+    SQLSMITH_FIXTURE_DIR=/tmp/sqlsmith-fixtures
+WORKDIR /srv/sqlsmith
+COPY pyproject.toml README.md LICENSE ./
+COPY src ./src
+RUN python -m pip install --no-cache-dir ".[gpu]"
+RUN useradd --uid 10001 --create-home --shell /usr/sbin/nologin sqlsmith \
+ && mkdir -p /home/sqlsmith/.cache/huggingface \
+ && chown -R sqlsmith:sqlsmith /home/sqlsmith
+USER 10001
+EXPOSE 8000
+CMD ["sqlsmith", "serve"]

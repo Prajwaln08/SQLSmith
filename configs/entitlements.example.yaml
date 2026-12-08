@@ -1,0 +1,22 @@
+# Principal -> tenant + table/column grants. Load with SQLSMITH_ENTITLEMENTS_FILE.
+# Tenants must match the synthetic fixture databases (alpha, beta).
+# In production this must come from a verified IAM/entitlement service (control IAM-01, OPEN).
+principals:
+  alice:
+    tenant: alpha
+    tables:
+      customers: [customer_id, region]
+      orders: [order_id, customer_id, amount]
+  bob:
+    tenant: beta
+    tables:
+      customers: [customer_id, region]
+      orders: [order_id, customer_id, amount]
+  analyst_alpha:
+    tenant: alpha
+    tables:
+      customers: [customer_id, region, balance]
+  finance_beta:
+    tenant: beta
+    tables:
+      orders: [order_id, amount]

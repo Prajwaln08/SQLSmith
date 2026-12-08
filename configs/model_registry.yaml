@@ -1,0 +1,54 @@
+# Versioned research model registry. Figures are copied from the frozen notebook reports
+# (see docs/MODEL_CARD.md for every caveat). Byte-level pins live in
+# artifacts/manifests/artifact_registry.json. Nothing here is production approved.
+schema_version: 1
+production_approved: false
+prompt_contract:
+  template_id: notebook24_full_schema_ddl_with_evidence_v1
+  system_prompt_sha256: 803339f5438e3518651f0b70642f3db23d3ee4cb782c78b64f3436f81afd9938
+  decoding: {strategy: greedy, max_new_tokens: 256, prompt_context_limit: 8192}
+  quantization: {load_in_4bit: true, quant_type: nf4, double_quant: false, compute_dtype: float16}
+
+models:
+  - id: 7b_v3_natural
+    status: primary_research_candidate
+    base_model: Qwen/Qwen2.5-Coder-7B-Instruct
+    adapter_logical_id: qwen7b_v3_natural_adapter
+    adapter_relative_path: models/sft_v3/V3-02/main_400/best_adapter
+    recipe: V3-02 natural Spider+BIRD mixture, 400 steps, checkpoint selected on frozen validation
+    internal_bird_holdout_828: {correct: 495, agreement_pct: 59.7826, invalid_sql: 52}
+    vs_7b_base_pp: {delta: 1.69, ci95: [-0.70, 4.13], decisive: false}
+    serving_t4_n25: {p50_s: 6.365, p95_s: 10.076, tok_per_s: 7.97, peak_vram_gib: 6.586}
+
+  - id: 1.5b_v3_natural
+    status: secondary_research_candidate
+    base_model: Qwen/Qwen2.5-Coder-1.5B-Instruct
+    adapter_logical_id: qwen1p5b_v3_natural_adapter
+    adapter_relative_path: models/sft_v3/V3-03/main_400/best_adapter
+    recipe: V3-03 natural Spider+BIRD mixture, 400 steps
+    internal_bird_holdout_828: {correct: 229, agreement_pct: 27.6570, invalid_sql: 329}
+    vs_1.5b_base_pp: {delta: 6.16, ci95: [1.99, 10.67], decisive: true}
+    serving_t4_n25: {p50_s: 6.608, p95_s: 13.260, tok_per_s: 8.08, peak_vram_gib: 1.489}
+
+  - id: 7b_v3_balanced
+    status: comparator
+    base_model: Qwen/Qwen2.5-Coder-7B-Instruct
+    adapter_logical_id: qwen7b_v3_balanced_adapter
+    adapter_relative_path: models/sft_v3/V3-04/main_400/best_adapter
+    internal_bird_holdout_828: {correct: 487, agreement_pct: 58.8164, invalid_sql: 49}
+
+  - id: 7b_base
+    status: rollback_reference
+    base_model: Qwen/Qwen2.5-Coder-7B-Instruct
+    adapter_logical_id: null
+    spider_dev_exec_pct: 73.20
+    bird_dev_exec_pct: 51.43
+    internal_bird_holdout_828: {correct: 481, agreement_pct: 58.0918, invalid_sql: 67}
+
+history:
+  spider_dev_official_exec_pct:   # 1,034 questions, test-suite evaluator e97acc5, --etype exec
+    1.5b: {base: 42.50, v1: 59.38, v2: 60.90}
+    7b: {base: 73.20, v1: 75.15, v2: 74.80}
+  bird_dev_exec_pct_reported:     # 1,534 questions / 11 DBs; not pristine after repeated use
+    1.5b: {base: 21.97, v1: 26.21, v2: 25.10}
+    7b: {base: 51.43, v1: 48.83, v2: 48.57}
