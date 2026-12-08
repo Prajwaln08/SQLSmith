@@ -1,0 +1,12 @@
+# Extends the default gitleaks rules. Only one narrow exception:
+# notebooks print SHA-256 digests of model/tokenizer files as provenance
+# (e.g. 'tokenizer.json': '<64 hex>'). Those are integrity hashes, not secrets.
+title = "SQLSmith gitleaks config"
+
+[extend]
+useDefault = true
+
+[allowlist]
+description = "SHA-256 file digests in notebook provenance output"
+regexTarget = "match"
+regexes = ['''[\w.-]+\.(json|jsonl|safetensors|bin|model)'\s*:\s*'[0-9a-f]{64}''']
