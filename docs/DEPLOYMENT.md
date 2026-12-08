@@ -50,6 +50,8 @@ with synthetic data, but it is one more reason this is not a deployable service.
 
 ### Render (current host)
 
+Live at https://sqlsmith.onrender.com (service `sqlsmith`, free plan).
+
 `render.yaml` at the repository root is a Render Blueprint: a free Docker web service built from
 `Dockerfile.demo`, health-checked on `/health`, redeployed on every push to `main`. One-time setup:
 on https://render.com choose **New → Blueprint**, connect the GitHub repository and apply.
