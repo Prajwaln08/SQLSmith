@@ -1,17 +1,38 @@
 # Changes
 
-## Unreleased
+## 0.8.0 (2026-12-09): public live demo
+
+SQLSmith now has a public demo at https://sqlsmith.onrender.com. It runs the mock backend on synthetic data,
+in a new environment that is locked down for public hosting. No notebook, model, dataset or historical score
+was modified. Production status is unchanged: `PRODUCTION_NO_GO`.
 
 ### Added
-- `SQLSMITH_ENV=demo`, a locked-down public showcase mode: mock backend, built-in synthetic
-  tenants and per-process demo keys only; no `/metrics`; framing allowed only by huggingface.co.
-- `deployment/docker/Dockerfile.demo` and a Render Blueprint (`render.yaml`) for the public demo,
-  redeployed by Render on every push to `main`.
-- A Hugging Face Docker Space bundle (`deployment/huggingface/`), `scripts/deploy_hf_space.py`
-  and a `deploy-space` workflow, kept as an alternative host (Docker Spaces need HF PRO).
-- `scripts/smoke_local.py` understands demo mode and checks that `/metrics` is absent there.
-- Per-visitor rate limiting in demo mode, with the shared per-principal bucket kept as a 5x
-  backstop and visitor tracking capped at 10,000 addresses (in memory only, never audited).
+- `SQLSMITH_ENV=demo`, a public showcase mode that `Settings.validate()` locks to the mock backend, the
+  built-in synthetic tenants and per-process demo keys. It refuses `SQLSMITH_API_KEYS`, a custom
+  entitlements file and the Qwen backend. `/metrics` is not served, and only huggingface.co may frame the UI.
+- Per-visitor rate limiting in demo mode. Each visitor gets the normal budget, and the shared per-principal
+  bucket stays as a 5x backstop. At most 10,000 visitor addresses are tracked, in memory only, and they are
+  never audited. `TokenBucket` gains `max_identities`.
+- `deployment/docker/Dockerfile.demo` and a Render Blueprint (`render.yaml`). Render redeploys the demo on
+  every push to `main`.
+- A Hugging Face Docker Space bundle (`deployment/huggingface/`), `scripts/deploy_hf_space.py` and a
+  `deploy-space` workflow, kept as an alternative host (Docker Spaces need HF PRO).
+- Weekly Dependabot updates for uv, GitHub Actions and Docker base images.
+
+### Changed
+- The default port is now **8077** (was 8000, which often clashes with other local services).
+  `SQLSMITH_HOST_PORT` overrides the host side in compose.
+- `sqlsmith serve` checks the port before starting. If SQLSmith is already running there, it prints the
+  link to it. If another program holds the port, it suggests a free one. Both cases exit with status 2.
+- `scripts/smoke_local.py` verifies that it is talking to SQLSmith (`/health.service`). In demo mode it
+  checks that `/metrics` is absent.
+- The README links the live demo. Copy-paste commands in the docs no longer have trailing `#` comments,
+  which interactive zsh passes to the command as arguments.
+
+### Fixed
+- `test_audit_events_are_redacted` failed intermittently: random request IDs, digests or timestamps could
+  contain a sensitive marker such as `9999`. It now checks opaque fields by shape and searches only the
+  readable fields for markers. This was a test bug, not a leak.
 
 ## 0.7.0 (2026-12-08): local-first engineering package
 
