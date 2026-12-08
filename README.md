@@ -27,6 +27,10 @@ It has two halves:
 
 ## Try it in two minutes (CPU only, no model download)
 
+**Just want to look?** Open the live demo at https://sqlsmith.onrender.com. Nothing to install.
+
+**Run it on your own machine:**
+
 ```bash
 git clone https://github.com/Prajwaln08/SQLSmith.git && cd SQLSmith
 python3 -m venv .venv && source .venv/bin/activate
@@ -38,7 +42,7 @@ sqlsmith demo
 
 | Command | What it does |
 | --- | --- |
-| `sqlsmith serve` | Demo UI at http://127.0.0.1:8077 and API docs at `/docs`. Use `--port N` if 8077 is taken. |
+| `sqlsmith serve` | Starts the demo UI on your machine at `http://127.0.0.1:8077` (API docs at `/docs`). Use `--port N` if 8077 is taken. |
 | `pytest -q` | Runs the full test suite (about a second) |
 
 Or with Docker (the container is hardened: read-only root filesystem, non-root, no capabilities, loopback only):
