@@ -36,10 +36,10 @@ os.environ['SQLSMITH_ARTIFACT_ROOT'] = '/content/drive/MyDrive/Prajwal/Projects/
 !pytest -q
 ```
 
-Compare the `adapter_model.safetensors` hash with the value recorded by the N23/N27 reports
-(see `reported_sha256` in `artifacts/manifests/artifact_registry.json`). The registry notes that
-it is still unconfirmed whether the reported hash is a file or a directory digest. Resolve that
-before pinning it. **Pin only a hash you have computed from the bytes and matched to the report.**
+`verify` should report the pinned artifacts as `verified`. The hashes were computed from the Drive
+copy on 2026-12-09, and the N27 `reported_sha256` values for V3-02 and V3-03 were confirmed to be
+the SHA-256 of `adapter_model.safetensors`. The V3-02 value is the one used below
+(`adapter_model_safetensors_sha256` in `artifacts/manifests/artifact_registry.json`).
 
 ## 2. GPU: real Qwen smoke (T4, ≤ 3 synthetic questions)
 
@@ -51,7 +51,7 @@ os.environ.update({
     'SQLSMITH_BACKEND': 'qwen',
     'SQLSMITH_MODEL_ID': 'Qwen/Qwen2.5-Coder-7B-Instruct',
     'SQLSMITH_ADAPTER_REL': 'models/sft_v3/V3-02/main_400/best_adapter',
-    'SQLSMITH_EXPECTED_ADAPTER_SHA256': '<pinned 64-hex value>',
+    'SQLSMITH_EXPECTED_ADAPTER_SHA256': '6a1d48823b61def08c5f3c2ab012311862e4e001022399957737d3bc5c893958',
     'SQLSMITH_API_KEYS': 'alice:' + 'colab-smoke-key-alice-000000',  # synthetic, session-only
     'SQLSMITH_RUN_GPU_SMOKE': '1',
 })
