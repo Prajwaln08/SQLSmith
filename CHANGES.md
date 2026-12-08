@@ -1,5 +1,13 @@
 # Changes
 
+## Unreleased
+
+### Changed
+- CI tests Python 3.11 to 3.15. The CPU and demo images use `python:3.15-slim`.
+- Dependabot proposes only patch updates for the GPU-only stack (torch, transformers, peft,
+  accelerate, bitsandbytes). Larger bumps wait for a GPU smoke run.
+- `actions/checkout` and `actions/setup-python` bumped to v7.
+
 ## 0.8.0 (2026-12-09): public live demo
 
 SQLSmith now has a public demo at https://sqlsmith.onrender.com. It runs the mock backend on synthetic data,

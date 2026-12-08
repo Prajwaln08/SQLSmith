@@ -3,7 +3,7 @@
 Everything in the core workflow runs on a laptop CPU with **no GPU, no Google Drive and no
 100 GB download**: the mock backend plus two synthetic SQLite tenants exercise the full gateway.
 
-Requirements: Python **3.11+** (CI tests 3.11, 3.12, 3.13) and Git. Docker is optional.
+Requirements: Python **3.11+** (CI tests 3.11 to 3.15) and Git. Docker is optional.
 
 ## Quickstart
 
@@ -114,7 +114,7 @@ ruff check src tests && ruff format --check src tests
 | `tests/contracts` | public routes and response schemas |
 | `tests/test_gpu_smoke.py` | **opt-in** real Qwen smoke: `SQLSMITH_RUN_GPU_SMOKE=1 pytest -m gpu` (see [COLAB_GPU_RUNBOOK.md](COLAB_GPU_RUNBOOK.md)) |
 
-CI (`.github/workflows/ci.yml`) runs lint, the format check, tests on 3.11/3.12/3.13 with
+CI (`.github/workflows/ci.yml`) runs lint, the format check, tests on 3.11 to 3.15 with
 coverage, a CPU image build and `scripts/smoke_local.py` against the container.
 `.github/workflows/security.yml` runs a gitleaks secret scan and pip-audit.
 

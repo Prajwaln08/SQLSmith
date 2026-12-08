@@ -8,6 +8,21 @@ updates:
       interval: weekly
       day: monday
     open-pull-requests-limit: 5
+    # GPU-only inference stack (the [gpu] extra). CI never installs it, so a green CI run says
+    # nothing about these bumps, and the research results were produced on the pinned ranges.
+    # Only patch releases are proposed; anything bigger waits for a GPU smoke run
+    # (scripts/gpu_host_smoke.py) and a deliberate change to pyproject.toml.
+    ignore:
+      - dependency-name: transformers
+        update-types: [version-update:semver-major, version-update:semver-minor]
+      - dependency-name: bitsandbytes
+        update-types: [version-update:semver-major, version-update:semver-minor]
+      - dependency-name: peft
+        update-types: [version-update:semver-major, version-update:semver-minor]
+      - dependency-name: accelerate
+        update-types: [version-update:semver-major, version-update:semver-minor]
+      - dependency-name: torch
+        update-types: [version-update:semver-major, version-update:semver-minor]
     groups:
       python-minor-and-patch:
         update-types: [minor, patch]

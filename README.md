@@ -4,7 +4,7 @@
 
 [![ci](https://github.com/Prajwaln08/SQLSmith/actions/workflows/ci.yml/badge.svg)](https://github.com/Prajwaln08/SQLSmith/actions/workflows/ci.yml)
 [![security](https://github.com/Prajwaln08/SQLSmith/actions/workflows/security.yml/badge.svg)](https://github.com/Prajwaln08/SQLSmith/actions/workflows/security.yml)
-![python](https://img.shields.io/badge/python-3.11%20%7C%203.12%20%7C%203.13-blue)
+![python](https://img.shields.io/badge/python-3.11%20to%203.15-blue)
 ![license](https://img.shields.io/badge/license-MIT-green)
 ![status](https://img.shields.io/badge/status-research%20%C2%B7%20PRODUCTION__NO__GO-orange)
 [![live demo](https://img.shields.io/badge/live%20demo-sqlsmith.onrender.com-6f42c1)](https://sqlsmith.onrender.com)
