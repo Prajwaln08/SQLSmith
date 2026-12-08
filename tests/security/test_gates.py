@@ -66,6 +66,37 @@ def test_demo_ui_disabled_outside_demo_envs(tmp_path):
         assert c.get("/").json()["production_approved"] is False
 
 
+@pytest.mark.parametrize(
+    "overrides",
+    [
+        {"backend": "qwen", "expected_adapter_sha256": "a" * 64},  # never a real model
+        {"api_keys": "alice:" + "x" * 30},  # never real credentials
+        {"entitlements_file": "configs/entitlements.example.yaml"},  # never custom data
+    ],
+)
+def test_public_demo_env_is_locked_to_synthetic_mock(tmp_path, overrides):
+    with pytest.raises(ConfigError, match="public showcase"):
+        dataclasses.replace(make_settings(tmp_path), env="demo", **overrides).validate()
+
+
+def test_public_demo_env_serves_ui_without_metrics(tmp_path):
+    app = create_app(dataclasses.replace(make_settings(tmp_path), env="demo"))
+    with TestClient(app) as c:
+        session = c.get("/demo/session").json()
+        assert session["environment"] == "demo" and session["backend"] == "mock"
+        key = session["principals"][0]["api_key"]
+        assert key.startswith("demo-")
+        assert c.get("/metrics", headers={"x-api-key": key}).status_code == 404
+        csp = c.get("/").headers["content-security-policy"]
+        assert "frame-ancestors https://huggingface.co;" in csp
+
+
+def test_local_ui_still_forbids_framing(tmp_path):
+    app = create_app(make_settings(tmp_path))
+    with TestClient(app) as c:
+        assert "frame-ancestors 'none'" in c.get("/").headers["content-security-policy"]
+
+
 def test_unknown_principal_keys_rejected(tmp_path):
     with pytest.raises(RuntimeError):
         create_app(make_settings(tmp_path), api_keys={"mallory": "m" * 30})

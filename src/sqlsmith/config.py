@@ -13,10 +13,13 @@ from pathlib import Path
 
 from sqlsmith import PRODUCTION_APPROVED
 
-KNOWN_ENVS = frozenset({"local", "ci", "colab", "staging"})
+KNOWN_ENVS = frozenset({"local", "ci", "colab", "staging", "demo"})
 KNOWN_BACKENDS = frozenset({"mock", "qwen"})
-DEMO_ENVS = frozenset({"local", "ci"})
+DEMO_ENVS = frozenset({"local", "ci", "demo"})
 """Environments where auto-generated demo credentials and the demo UI are allowed."""
+PUBLIC_DEMO_ENV = "demo"
+"""Hosted public showcase (e.g. a Hugging Face Space). Locked to the mock backend, the built-in
+synthetic tenants and per-process demo keys; it can never carry real credentials or data."""
 
 DEFAULT_MODEL_ID = "Qwen/Qwen2.5-Coder-7B-Instruct"
 DEFAULT_ADAPTER_REL = "models/sft_v3/V3-02/main_400/best_adapter"
@@ -114,8 +117,12 @@ class Settings:
 
     @property
     def demo_mode(self) -> bool:
-        """Demo credentials + UI are only ever available in local/ci environments."""
+        """Demo credentials + UI are only ever available in local/ci/demo environments."""
         return self.env in DEMO_ENVS
+
+    @property
+    def public_demo(self) -> bool:
+        return self.env == PUBLIC_DEMO_ENV
 
     def validate(self) -> Settings:
         if self.env == "production":
@@ -128,7 +135,16 @@ class Settings:
         if self.backend not in KNOWN_BACKENDS:
             raise ConfigError(f"SQLSMITH_BACKEND must be one of {sorted(KNOWN_BACKENDS)}")
         if self.backend == "mock" and self.env not in (DEMO_ENVS | {"colab"}):
-            raise ConfigError("The mock backend is only allowed in local, ci or colab environments")
+            raise ConfigError(
+                "The mock backend is only allowed in local, ci, demo or colab environments"
+            )
+        if self.public_demo and (
+            self.backend != "mock" or self.api_keys or self.entitlements_file is not None
+        ):
+            raise ConfigError(
+                "SQLSMITH_ENV=demo is a public showcase: it requires the mock backend, the "
+                "built-in synthetic tenants and no SQLSMITH_API_KEYS or SQLSMITH_ENTITLEMENTS_FILE"
+            )
         if not self.demo_mode and not self.api_keys:
             raise ConfigError("SQLSMITH_API_KEYS is required outside local/ci environments")
         if self.expected_adapter_sha256 is not None and (
