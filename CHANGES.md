@@ -9,6 +9,9 @@
   reported hashes for V3-02, V3-03 and the Spider v1 train split were confirmed as file hashes.
   The unzipped BIRD training databases were removed from Drive (re-create them from
   `train.zip`), and a `bird_dev_archive` entry was added. No independent backup exists yet.
+- The three public archives (BIRD `train.zip`, BIRD `dev.zip`, Spider `testsuitedatabases.zip`) were
+  removed from Drive after their hashes were pinned. Their registry entries say how to re-download
+  and check them.
 - CI tests Python 3.11 to 3.15. The CPU and demo images use `python:3.15-slim`.
 - Dependabot proposes only patch updates for the GPU-only stack (torch, transformers, peft,
   accelerate, bitsandbytes). Larger bumps wait for a GPU smoke run.

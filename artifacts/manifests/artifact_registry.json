@@ -2,7 +2,7 @@
   "schema_version": "1.0",
   "project": "SQLSmith",
   "created_utc": "2026-12-08T00:00:00Z",
-  "status_note": "SHA-256 pins were computed on 2026-12-09 from the single Google Drive copy with the repo's own hashing code; reported_* values from notebooks V3-02, V3-03 and the Spider v1 train split were confirmed against them. No artifact has a verified independent backup or restore test yet (two_independent_copies_verified / restore_test_passed stay false until one is done). On the same day, re-creatable data was removed from Drive: unzipped BIRD databases, duplicate dev databases, smoke-test runs and intermediate trainer checkpoints. Values starting with FILL/VERIFY are intentionally unpopulated: never invent them.",
+  "status_note": "SHA-256 pins were computed on 2026-12-09 from the single Google Drive copy with the repo's own hashing code; reported_* values from notebooks V3-02, V3-03 and the Spider v1 train split were confirmed against them. No artifact has a verified independent backup or restore test yet (two_independent_copies_verified / restore_test_passed stay false until one is done). On the same day, re-creatable data was removed from Drive: unzipped BIRD databases, duplicate dev databases, smoke-test runs and intermediate trainer checkpoints; the three public archives (BIRD train, BIRD dev, Spider test-suite) were removed after their hashes were pinned and can be re-downloaded from official_source. Values starting with FILL/VERIFY are intentionally unpopulated: never invent them.",
   "artifact_root_legacy": "/content/drive/MyDrive/Prajwal/Projects/SQLSmith",
   "production_approved": false,
   "artifacts": [
@@ -220,7 +220,7 @@
       "two_independent_copies_verified": false,
       "restore_test_passed": false,
       "status": "removed_from_drive_2026-12-09",
-      "recreate": "Unzip data/bird_train/train.zip (sha256 pinned in bird_train_archive) to get the same 69 SQLite databases. Train/holdout membership lives in data/processed and results/milestone_D, not here."
+      "recreate": "Download BIRD train.zip (see bird_train_archive), check its sha256, and unzip it to get the same 69 SQLite databases. Train/holdout membership lives in data/processed and results/milestone_D, not here."
     },
     {
       "logical_id": "bird_train_archive",
@@ -233,7 +233,9 @@
       "restore_test_passed": false,
       "bytes": 8919543554,
       "pin_source": "Computed 2026-12-09 from the Google Drive copy with sqlsmith.artifacts.manifest (Colab)",
-      "official_source": "https://bird-bench.github.io/ (BIRD train set)"
+      "official_source": "https://bird-bench.github.io/ (BIRD train set)",
+      "status": "removed_from_drive_2026-12-09",
+      "recreate": "Download from official_source, then check the file against sha256 (sqlsmith artifacts verify). A repackaged upstream file can differ in bytes even if the data is the same; compare contents before trusting it."
     },
     {
       "logical_id": "spider_test_suite_databases",
@@ -247,7 +249,9 @@
       "restore_test_passed": false,
       "bytes": 1269456098,
       "pin_source": "Computed 2026-12-09 from the Google Drive copy with sqlsmith.artifacts.manifest (Colab)",
-      "official_source": "https://github.com/taoyds/test-suite-sql-eval (database download linked from its README)"
+      "official_source": "https://github.com/taoyds/test-suite-sql-eval (database download linked from its README)",
+      "status": "removed_from_drive_2026-12-09",
+      "recreate": "Download from official_source, then check the file against sha256 (sqlsmith artifacts verify). A repackaged upstream file can differ in bytes even if the data is the same; compare contents before trusting it."
     },
     {
       "logical_id": "n21_license_review",
@@ -300,7 +304,9 @@
       "tier": 1,
       "license_status": "BIRD: VERIFY_CC_BY_SA_4_0_AND_DATABASE_RIGHTS; never redistribute via public Git",
       "two_independent_copies_verified": false,
-      "restore_test_passed": false
+      "restore_test_passed": false,
+      "status": "removed_from_drive_2026-12-09",
+      "recreate": "Download from official_source, then check the file against sha256 (sqlsmith artifacts verify). A repackaged upstream file can differ in bytes even if the data is the same; compare contents before trusting it."
     }
   ]
 }
