@@ -23,5 +23,5 @@ RUN useradd --uid 10001 --create-home --shell /usr/sbin/nologin sqlsmith \
  && mkdir -p /home/sqlsmith/.cache/huggingface \
  && chown -R sqlsmith:sqlsmith /home/sqlsmith
 USER 10001
-EXPOSE 8000
+EXPOSE 8077
 CMD ["sqlsmith", "serve"]

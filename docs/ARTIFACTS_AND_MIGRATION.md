@@ -94,7 +94,8 @@ to `true` for an artifact, in a PR that includes the command output.
 ### rclone (read-only source)
 
 ```bash
-rclone lsd gdrive:            # confirm whether the prefix is MyDrive/… or not
+# confirm whether the prefix is MyDrive/… or not
+rclone lsd gdrive:
 rclone copy "gdrive:MyDrive/Prajwal/Projects/SQLSmith" "/Volumes/SQLSMITH_BACKUP/SQLSmith" \
   --progress --transfers 4 --checkers 8 --log-file sqlsmith_rclone_copy.log
 rclone check "gdrive:MyDrive/Prajwal/Projects/SQLSmith" "/Volumes/SQLSMITH_BACKUP/SQLSmith" \

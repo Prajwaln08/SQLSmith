@@ -76,7 +76,7 @@ class Settings:
 
     # Network. The service binds to loopback unless a public listener is explicitly enabled.
     host: str = "127.0.0.1"
-    port: int = 8000
+    port: int = 8077
     enable_public_listener: bool = False
 
     # Artifacts and model (only used by the qwen backend).
@@ -155,7 +155,7 @@ class Settings:
             env=os.environ.get("SQLSMITH_ENV", "local").strip().lower(),
             backend=os.environ.get("SQLSMITH_BACKEND", "mock").strip().lower(),
             host=os.environ.get("SQLSMITH_HOST", "127.0.0.1").strip(),
-            port=_int("SQLSMITH_PORT", 8000, 1, 65535),
+            port=_int("SQLSMITH_PORT", 8077, 1, 65535),
             enable_public_listener=_bool("SQLSMITH_ENABLE_PUBLIC_LISTENER", False),
             artifact_root=_path("SQLSMITH_ARTIFACT_ROOT"),
             model_id=os.environ.get("SQLSMITH_MODEL_ID", DEFAULT_MODEL_ID).strip(),

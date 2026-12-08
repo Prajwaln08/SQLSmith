@@ -1,6 +1,6 @@
 # CPU research gateway, hardened container settings, host-loopback only.
 #   docker compose -f deployment/docker/compose.local.yaml up --build
-# Then open http://127.0.0.1:8000/ (demo keys are printed in the container log).
+# Then open http://127.0.0.1:8077/ (demo keys are printed in the container log).
 name: sqlsmith-local
 services:
   gateway:
@@ -9,7 +9,7 @@ services:
       dockerfile: deployment/docker/Dockerfile.cpu
     image: sqlsmith:cpu
     ports:
-      - "127.0.0.1:${SQLSMITH_HOST_PORT:-8000}:8000"
+      - "127.0.0.1:${SQLSMITH_HOST_PORT:-8077}:8077"
     read_only: true
     tmpfs:
       - /tmp:rw,noexec,nosuid,size=64m,uid=10001,gid=10001

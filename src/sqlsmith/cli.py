@@ -21,6 +21,24 @@ from sqlsmith import __version__
 DEFAULT_REGISTRY = Path("artifacts/manifests/artifact_registry.json")
 
 
+def port_in_use(host: str, port: int) -> bool:
+    """True if something already accepts connections on host:port (probed via loopback)."""
+    import socket
+
+    probe = "127.0.0.1" if host in ("0.0.0.0", "localhost") else ("::1" if host == "::" else host)  # noqa: S104
+    family = socket.AF_INET6 if ":" in probe else socket.AF_INET
+    with socket.socket(family, socket.SOCK_STREAM) as sock:
+        sock.settimeout(0.5)
+        return sock.connect_ex((probe, port)) == 0
+
+
+def _free_port_near(host: str, port: int) -> int | None:
+    for candidate in range(port + 1, min(port + 50, 65535)):
+        if not port_in_use(host, candidate):
+            return candidate
+    return None
+
+
 def _serve(args: argparse.Namespace) -> int:
     import uvicorn
 
@@ -34,6 +52,16 @@ def _serve(args: argparse.Namespace) -> int:
         print(
             f"Refusing to bind {host}: set SQLSMITH_ENABLE_PUBLIC_LISTENER=true only inside an "
             "isolated container/network. SQLSmith is research-only (PRODUCTION_NO_GO).",
+            file=sys.stderr,
+        )
+        return 2
+    if port_in_use(host, port):
+        alt = _free_port_near(host, port)
+        hint = f"sqlsmith serve --port {alt}" if alt else "sqlsmith serve --port <free port>"
+        print(
+            f"Port {port} is already in use by another service, so http://127.0.0.1:{port}/ "
+            f"would open that service, not SQLSmith.\nStop it, or run: {hint}  "
+            "(or set SQLSMITH_PORT).",
             file=sys.stderr,
         )
         return 2
