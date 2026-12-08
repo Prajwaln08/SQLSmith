@@ -7,6 +7,10 @@
 ![python](https://img.shields.io/badge/python-3.11%20%7C%203.12%20%7C%203.13-blue)
 ![license](https://img.shields.io/badge/license-MIT-green)
 ![status](https://img.shields.io/badge/status-research%20%C2%B7%20PRODUCTION__NO__GO-orange)
+[![live demo](https://img.shields.io/badge/live%20demo-sqlsmith.onrender.com-6f42c1)](https://sqlsmith.onrender.com)
+
+> **Live demo: https://sqlsmith.onrender.com.** It uses the mock model and synthetic data, and runs on a free
+> instance that sleeps when idle, so the first visit can take about a minute to wake it.
 
 Banks, insurers and hospitals often cannot send their schemas or data to an external LLM API. SQLSmith asks whether a **1.5B–7B open model running on one GPU inside the network** can answer analysts' questions in SQL, and whether it can be wrapped in controls a security team would accept.
 
