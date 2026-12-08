@@ -2,6 +2,8 @@
 
 import dataclasses
 import json
+import re
+from datetime import datetime
 
 import pytest
 from conftest import KEYS, headers, make_settings
@@ -108,8 +110,19 @@ def test_audit_events_are_redacted(tmp_path):
         assert set(dataclasses.asdict(event)) == AUDIT_FIELDS
     text = audit_file.read_text()
     assert len(text.splitlines()) == 14
-    for marker in SENSITIVE:
-        assert marker not in text, marker
+    # IDs, digests, timestamps and timings can contain any digit run (e.g. "9999") by chance, so
+    # they are checked for shape/type; the text fields must not contain any sensitive marker.
+    opaque = {"request_id", "principal_hash", "tenant_hash", "question_sha256", "sql_sha256"}
+    for line in text.splitlines():
+        record = json.loads(line)
+        for field in opaque:
+            value = record[field]
+            assert value is None or re.fullmatch(r"[0-9a-f]{16,64}", value), (field, value)
+        assert isinstance(record["elapsed_ms"], int | float)
+        datetime.fromisoformat(record["timestamp_utc"])
+        readable = json.dumps({k: record[k] for k in ("route", "outcome", "reason", "backend")})
+        for marker in SENSITIVE:
+            assert marker not in readable, marker
     reasons = {json.loads(line)["reason"] for line in text.splitlines()}
     # Precise internal reasons are kept for forensics even though the API collapses them.
     assert {
@@ -146,3 +159,32 @@ def test_serve_refuses_port_already_in_use(capsys):
         assert cli_main(["serve", "--port", str(busy)]) == 2
     err = capsys.readouterr().err
     assert f"Port {busy} is already in use" in err and "sqlsmith serve --port" in err
+
+
+def test_serve_recognises_an_already_running_sqlsmith(capsys):
+    import json as _json
+    import threading
+    from http.server import BaseHTTPRequestHandler, HTTPServer
+
+    class FakeSQLSmith(BaseHTTPRequestHandler):
+        def do_GET(self):
+            body = _json.dumps({"status": "ok", "service": "sqlsmith"}).encode()
+            self.send_response(200)
+            self.send_header("Content-Type", "application/json")
+            self.end_headers()
+            self.wfile.write(body)
+
+        def log_message(self, *args):
+            pass
+
+    server = HTTPServer(("127.0.0.1", 0), FakeSQLSmith)
+    port = server.server_address[1]
+    threading.Thread(target=server.serve_forever, daemon=True).start()
+    try:
+        assert cli_main(["serve", "--port", str(port)]) == 2
+    finally:
+        server.shutdown()
+        server.server_close()
+    err = capsys.readouterr().err
+    assert f"SQLSmith is already running on port {port}" in err
+    assert "another service" not in err

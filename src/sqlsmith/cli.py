@@ -32,6 +32,19 @@ def port_in_use(host: str, port: int) -> bool:
         return sock.connect_ex((probe, port)) == 0
 
 
+def _is_sqlsmith(host: str, port: int) -> bool:
+    """True if the listener on host:port answers /health as a SQLSmith gateway."""
+    import urllib.request
+
+    probe = "127.0.0.1" if host in ("0.0.0.0", "localhost") else host  # noqa: S104
+    netloc = f"[{probe}]" if ":" in probe else probe
+    try:
+        with urllib.request.urlopen(f"http://{netloc}:{port}/health", timeout=1) as resp:
+            return json.loads(resp.read(4096)).get("service") == "sqlsmith"
+    except (OSError, ValueError, AttributeError):
+        return False
+
+
 def _free_port_near(host: str, port: int) -> int | None:
     for candidate in range(port + 1, min(port + 50, 65535)):
         if not port_in_use(host, candidate):
@@ -58,12 +71,20 @@ def _serve(args: argparse.Namespace) -> int:
     if port_in_use(host, port):
         alt = _free_port_near(host, port)
         hint = f"sqlsmith serve --port {alt}" if alt else "sqlsmith serve --port <free port>"
-        print(
-            f"Port {port} is already in use by another service, so http://127.0.0.1:{port}/ "
-            f"would open that service, not SQLSmith.\nStop it, or run: {hint}  "
-            "(or set SQLSMITH_PORT).",
-            file=sys.stderr,
-        )
+        if _is_sqlsmith(host, port):
+            print(
+                f"SQLSmith is already running on port {port}: open http://127.0.0.1:{port}/\n"
+                f"To start a second copy, stop that one first (Ctrl+C in its terminal) "
+                f"or run: {hint}",
+                file=sys.stderr,
+            )
+        else:
+            print(
+                f"Port {port} is already in use by another service, so "
+                f"http://127.0.0.1:{port}/ would open that service, not SQLSmith.\n"
+                f"Stop it, or run: {hint}  (or set SQLSMITH_PORT).",
+                file=sys.stderr,
+            )
         return 2
     app = create_app(settings)
     keys = app.state.demo_keys
