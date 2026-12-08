@@ -91,6 +91,48 @@ def test_public_demo_env_serves_ui_without_metrics(tmp_path):
         assert "frame-ancestors https://huggingface.co;" in csp
 
 
+def _demo_client(tmp_path, burst=2):
+    settings = dataclasses.replace(
+        make_settings(tmp_path), env="demo", rate_burst=burst, rate_per_second=0.01
+    )
+    client = TestClient(create_app(settings))
+    p = client.get("/demo/session").json()["principals"][0]
+    return client, {"X-API-Key": p["api_key"], "X-Tenant-Id": p["tenant"]}
+
+
+def _ask(client, auth, visitor):
+    return client.post(
+        "/v1/generate-execute",
+        json={"question": "How many customers are there?"},
+        headers={**auth, "X-Forwarded-For": f"{visitor}, 10.0.0.1"},
+    ).status_code
+
+
+def test_public_demo_rate_limits_each_visitor_separately(tmp_path):
+    client, auth = _demo_client(tmp_path)
+    with client:
+        assert [_ask(client, auth, "198.51.100.1") for _ in range(3)] == [200, 200, 429]
+        # A heavy visitor no longer locks everyone else out of the shared demo user.
+        assert _ask(client, auth, "198.51.100.2") == 200
+
+
+def test_public_demo_keeps_a_shared_backstop_against_spoofed_visitors(tmp_path):
+    client, auth = _demo_client(tmp_path, burst=1)
+    with client:
+        # Faking a new address per request escapes the per-visitor bucket, but the shared
+        # per-user budget (5x) still caps the total, as it did before per-visitor limits.
+        codes = [_ask(client, auth, f"203.0.113.{i}") for i in range(7)]
+        assert codes == [200] * 5 + [429] * 2
+
+
+def test_visitor_headers_are_ignored_outside_the_public_demo(tmp_path):
+    settings = make_settings(tmp_path, rate_burst=2, rate_per_second=0.01)
+    with TestClient(create_app(settings, api_keys=dict(KEYS))) as client:
+        auth = headers("alice")
+        codes = [_ask(client, auth, f"203.0.113.{i}") for i in range(3)]
+        assert codes == [200, 200, 429]
+
+
 def test_local_ui_still_forbids_framing(tmp_path):
     app = create_app(make_settings(tmp_path))
     with TestClient(app) as c:

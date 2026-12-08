@@ -107,6 +107,19 @@ def test_token_bucket_refills_per_identity():
     assert bucket.allow("a") and not bucket.allow("a")
 
 
+def test_token_bucket_bounds_identities_and_forgets_refilled_ones():
+    now = [0.0]
+    bucket = TokenBucket(burst=2, per_second=1.0, clock=lambda: now[0], max_identities=2)
+    assert bucket.allow("a") and bucket.allow("b")
+    assert not bucket.allow("c")  # table full and nobody has refilled: refuse new identities
+    assert bucket.allow("a")  # known identities keep their own budget
+    now[0] = 5.0  # everyone refilled, so they can be forgotten to make room
+    assert bucket.allow("c")
+    assert len(bucket) <= 2
+    with pytest.raises(ValueError):
+        TokenBucket(burst=1, per_second=1.0, max_identities=0)
+
+
 def test_capacity_gate_is_non_blocking():
     gate = CapacityGate(1)
     assert gate.acquire() and not gate.acquire()

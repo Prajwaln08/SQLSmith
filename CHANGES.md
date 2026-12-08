@@ -10,6 +10,8 @@
 - A Hugging Face Docker Space bundle (`deployment/huggingface/`), `scripts/deploy_hf_space.py`
   and a `deploy-space` workflow, kept as an alternative host (Docker Spaces need HF PRO).
 - `scripts/smoke_local.py` understands demo mode and checks that `/metrics` is absent there.
+- Per-visitor rate limiting in demo mode, with the shared per-principal bucket kept as a 5x
+  backstop and visitor tracking capped at 10,000 addresses (in memory only, never audited).
 
 ## 0.7.0 (2026-12-08): local-first engineering package
 

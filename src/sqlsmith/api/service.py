@@ -53,12 +53,17 @@ class ApiError(Exception):
         self.proposed_sql = proposed_sql
 
 
+MAX_DEMO_VISITORS = 10_000
+DEMO_SHARED_MULTIPLIER = 5
+
+
 @dataclass
 class RequestContext:
     route: str
     request_id: str = field(default_factory=lambda: uuid.uuid4().hex)
     started: float = field(default_factory=time.perf_counter)
     principal: Principal | None = None
+    client: str | None = None  # visitor identity; used only for public-demo rate limiting
     question: str | None = None
     sql: str | None = None
 
@@ -87,7 +92,21 @@ class Gateway:
             deadline_ms=settings.query_deadline_ms,
             max_sql_chars=self.policy.max_sql_chars,
         )
-        self.bucket = TokenBucket(settings.rate_burst, settings.rate_per_second)
+        if settings.public_demo:
+            # Visitors share the demo principals, so each visitor gets the normal budget and the
+            # shared per-principal bucket becomes a larger backstop. Visitor identities come from
+            # proxy headers that may be spoofable; spoofing only escapes the per-visitor bucket and
+            # still hits the shared backstop, so it is never weaker than one bucket per principal.
+            self.visitor_bucket: TokenBucket | None = TokenBucket(
+                settings.rate_burst, settings.rate_per_second, max_identities=MAX_DEMO_VISITORS
+            )
+            self.bucket = TokenBucket(
+                settings.rate_burst * DEMO_SHARED_MULTIPLIER,
+                settings.rate_per_second * DEMO_SHARED_MULTIPLIER,
+            )
+        else:
+            self.visitor_bucket = None
+            self.bucket = TokenBucket(settings.rate_burst, settings.rate_per_second)
         self.gate = CapacityGate(settings.max_concurrency)
         self.audit = audit or AuditLog(settings.audit_path)
         self.metrics = Metrics()
@@ -109,7 +128,9 @@ class Gateway:
         return principal
 
     @contextmanager
-    def admitted(self, principal: Principal):
+    def admitted(self, principal: Principal, client: str | None = None):
+        if self.visitor_bucket is not None and not self.visitor_bucket.allow(client or "unknown"):
+            raise ApiError(429, "rate_limited", "Request budget exceeded; retry later")
         if not self.bucket.allow(principal.subject):
             raise ApiError(429, "rate_limited", "Request budget exceeded; retry later")
         if not self.gate.acquire():
