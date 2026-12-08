@@ -146,3 +146,32 @@ def test_serve_refuses_port_already_in_use(capsys):
         assert cli_main(["serve", "--port", str(busy)]) == 2
     err = capsys.readouterr().err
     assert f"Port {busy} is already in use" in err and "sqlsmith serve --port" in err
+
+
+def test_serve_recognises_an_already_running_sqlsmith(capsys):
+    import json as _json
+    import threading
+    from http.server import BaseHTTPRequestHandler, HTTPServer
+
+    class FakeSQLSmith(BaseHTTPRequestHandler):
+        def do_GET(self):
+            body = _json.dumps({"status": "ok", "service": "sqlsmith"}).encode()
+            self.send_response(200)
+            self.send_header("Content-Type", "application/json")
+            self.end_headers()
+            self.wfile.write(body)
+
+        def log_message(self, *args):
+            pass
+
+    server = HTTPServer(("127.0.0.1", 0), FakeSQLSmith)
+    port = server.server_address[1]
+    threading.Thread(target=server.serve_forever, daemon=True).start()
+    try:
+        assert cli_main(["serve", "--port", str(port)]) == 2
+    finally:
+        server.shutdown()
+        server.server_close()
+    err = capsys.readouterr().err
+    assert f"SQLSmith is already running on port {port}" in err
+    assert "another service" not in err
