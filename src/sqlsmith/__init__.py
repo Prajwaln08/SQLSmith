@@ -7,7 +7,7 @@ before anything is executed.
 Production status: NO-GO. See docs/SECURITY_MODEL.md for the nine open control categories.
 """
 
-__version__ = "0.7.0"
+__version__ = "0.8.0"
 
 PRODUCTION_APPROVED = False
 """Hard-coded. Changing it requires the evidence listed in docs/SECURITY_MODEL.md, not a flag."""
