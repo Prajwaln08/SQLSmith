@@ -44,9 +44,14 @@ The public showcase image is `deployment/docker/Dockerfile.demo`. It runs with
 - the UI may be framed only by `https://huggingface.co` (every other environment sends
   `frame-ancestors 'none'`).
 
-All visitors share the demo principals, so they also share their rate-limit buckets: one heavy
-user can slow the demo for everyone until the bucket refills. That is acceptable for a showcase
-with synthetic data, but it is one more reason this is not a deployable service.
+All visitors share the demo principals, so demo mode rate-limits **each visitor** with the normal
+budget (`SQLSMITH_RATE_BURST` / `SQLSMITH_RATE_PER_SECOND`), keyed by the client address from
+`CF-Connecting-IP`, `True-Client-IP` or the first `X-Forwarded-For` entry. The shared per-principal
+bucket stays as a backstop at 5x that budget. Render does not document whether those headers can
+be spoofed, so assume they can: a visitor who fakes a new address per request escapes their own
+bucket but still hits the shared backstop, which is no weaker than one bucket per principal. At
+most 10,000 visitor addresses are tracked, only in memory, and they are never logged or audited.
+This is a showcase control, not a security boundary.
 
 ### Render (current host)
 

@@ -137,6 +137,21 @@ def create_app(
             )
         return response
 
+    def visitor(request: Request) -> str | None:
+        """Best-effort visitor identity, only for the public demo's per-visitor rate limit.
+
+        Proxy headers may be client-supplied; see Gateway for why that is acceptable here. The
+        value is kept only in memory for rate limiting and is never logged or audited.
+        """
+        if not settings.public_demo:
+            return None
+        h = request.headers
+        forwarded = (h.get("x-forwarded-for") or "").split(",")[0]
+        raw = h.get("cf-connecting-ip") or h.get("true-client-ip") or forwarded.strip()
+        if not raw and request.client:
+            raw = request.client.host
+        return raw.strip()[:64] or None
+
     def run(ctx: RequestContext, work):
         try:
             return gateway.observe(ctx, work)
@@ -195,15 +210,16 @@ def create_app(
     @app.post("/v1/validate", response_model=ValidateResponse, responses=ERRORS, tags=["v1"])
     def validate(
         body: SQLRequest,
+        request: Request,
         x_api_key: str | None = Header(default=None),
         x_tenant_id: str | None = Header(default=None),
     ):
         """AST + table policy check without executing anything."""
-        ctx = RequestContext(route="validate", sql=body.sql)
+        ctx = RequestContext(route="validate", sql=body.sql, client=visitor(request))
 
         def work():
             gateway.authenticate(ctx, x_api_key, x_tenant_id)
-            with gateway.admitted(ctx.principal):
+            with gateway.admitted(ctx.principal, ctx.client):
                 decision = gateway.check_policy(ctx.principal, body.sql)
             return ValidateResponse(
                 request_id=ctx.request_id,
@@ -216,15 +232,16 @@ def create_app(
     @app.post("/v1/execute", response_model=QueryResponse, responses=ERRORS, tags=["v1"])
     def execute(
         body: SQLRequest,
+        request: Request,
         x_api_key: str | None = Header(default=None),
         x_tenant_id: str | None = Header(default=None),
     ):
         """Execute caller-supplied SQL under exactly the same gates as model SQL."""
-        ctx = RequestContext(route="execute", sql=body.sql)
+        ctx = RequestContext(route="execute", sql=body.sql, client=visitor(request))
 
         def work():
             gateway.authenticate(ctx, x_api_key, x_tenant_id)
-            with gateway.admitted(ctx.principal):
+            with gateway.admitted(ctx.principal, ctx.client):
                 decision = gateway.check_policy(ctx.principal, body.sql)
                 result = gateway.run_sql(ctx.principal, decision, original_sql=body.sql)
             return QueryResponse(
@@ -244,15 +261,16 @@ def create_app(
     @app.post("/v1/generate", response_model=GenerateResponse, responses=ERRORS, tags=["v1"])
     def generate(
         body: QuestionRequest,
+        request: Request,
         x_api_key: str | None = Header(default=None),
         x_tenant_id: str | None = Header(default=None),
     ):
         """Propose SQL for a question and report the policy verdict. Never executes."""
-        ctx = RequestContext(route="generate", question=body.question)
+        ctx = RequestContext(route="generate", question=body.question, client=visitor(request))
 
         def work():
             gateway.authenticate(ctx, x_api_key, x_tenant_id)
-            with gateway.admitted(ctx.principal):
+            with gateway.admitted(ctx.principal, ctx.client):
                 gen = gateway.generate(ctx.principal, body.question)
             ctx.sql = gen.sql
             try:
@@ -274,15 +292,18 @@ def create_app(
     @app.post("/v1/generate-execute", response_model=QueryResponse, responses=ERRORS, tags=["v1"])
     def generate_execute(
         body: QuestionRequest,
+        request: Request,
         x_api_key: str | None = Header(default=None),
         x_tenant_id: str | None = Header(default=None),
     ):
         """Question → untrusted SQL proposal → policy → read-only execution → bounded answer."""
-        ctx = RequestContext(route="generate_execute", question=body.question)
+        ctx = RequestContext(
+            route="generate_execute", question=body.question, client=visitor(request)
+        )
 
         def work():
             gateway.authenticate(ctx, x_api_key, x_tenant_id)
-            with gateway.admitted(ctx.principal):
+            with gateway.admitted(ctx.principal, ctx.client):
                 gen = gateway.generate(ctx.principal, body.question)
                 ctx.sql = gen.sql
                 decision = gateway.check_policy(ctx.principal, gen.sql, proposed=True)
