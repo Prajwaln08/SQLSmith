@@ -1,0 +1,24 @@
+# CPU research gateway, hardened container settings, host-loopback only.
+#   docker compose -f deployment/docker/compose.local.yaml up --build
+# Then open http://127.0.0.1:8000/ (demo keys are printed in the container log).
+name: sqlsmith-local
+services:
+  gateway:
+    build:
+      context: ../..
+      dockerfile: deployment/docker/Dockerfile.cpu
+    image: sqlsmith:cpu
+    ports:
+      - "127.0.0.1:${SQLSMITH_HOST_PORT:-8000}:8000"
+    read_only: true
+    tmpfs:
+      - /tmp:rw,noexec,nosuid,size=64m,uid=10001,gid=10001
+    security_opt:
+      - no-new-privileges:true
+    cap_drop:
+      - ALL
+    pids_limit: 256
+    mem_limit: 512m
+    environment:
+      SQLSMITH_ENV: local
+      SQLSMITH_BACKEND: mock

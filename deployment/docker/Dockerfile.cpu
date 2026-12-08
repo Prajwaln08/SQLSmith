@@ -1,0 +1,33 @@
+# SQLSmith CPU research gateway: mock backend + synthetic SQLite fixtures.
+# Build from the repository root:
+#   docker build -f deployment/docker/Dockerfile.cpu -t sqlsmith:cpu .
+# Run (publishes on host loopback only):
+#   docker compose -f deployment/docker/compose.local.yaml up --build
+FROM python:3.12-slim AS build
+WORKDIR /src
+COPY pyproject.toml README.md LICENSE ./
+COPY src ./src
+RUN pip wheel --no-cache-dir --wheel-dir /wheels .
+
+FROM python:3.12-slim
+LABEL org.opencontainers.image.title="sqlsmith-cpu" \
+      org.opencontainers.image.description="SQLSmith research gateway (mock backend, synthetic data). PRODUCTION_NO_GO." \
+      org.opencontainers.image.source="https://github.com/Prajwaln08/SQLSmith" \
+      org.opencontainers.image.licenses="MIT"
+ENV PYTHONDONTWRITEBYTECODE=1 \
+    PYTHONUNBUFFERED=1 \
+    SQLSMITH_ENV=local \
+    SQLSMITH_BACKEND=mock \
+    SQLSMITH_HOST=0.0.0.0 \
+    SQLSMITH_ENABLE_PUBLIC_LISTENER=true \
+    SQLSMITH_FIXTURE_DIR=/tmp/sqlsmith-fixtures
+RUN useradd --uid 10001 --no-create-home --shell /usr/sbin/nologin sqlsmith
+COPY --from=build /wheels /wheels
+RUN pip install --no-cache-dir --no-index --find-links=/wheels sqlsmith && rm -rf /wheels
+USER 10001
+EXPOSE 8000
+HEALTHCHECK --interval=15s --timeout=3s --start-period=5s --retries=3 \
+  CMD ["python", "-c", "import urllib.request,sys; sys.exit(0 if urllib.request.urlopen('http://127.0.0.1:8000/health', timeout=2).status == 200 else 1)"]
+# The container listens on 0.0.0.0 *inside* its network namespace; compose publishes it on
+# 127.0.0.1 of the host only. Never publish this research image on a public interface.
+CMD ["sqlsmith", "serve"]

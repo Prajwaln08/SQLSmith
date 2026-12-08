@@ -1,0 +1,52 @@
+# --- Secrets: never commit ---
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+
+# --- Large research artifacts live in durable artifact storage, not Git ---
+# (see docs/ARTIFACTS_AND_MIGRATION.md and artifacts/manifests/artifact_registry.json)
+/data/
+/models/
+/results/
+/var/
+*.safetensors
+*.bin
+*.pt
+*.gguf
+*.sqlite
+*.sqlite3
+*.db
+*.zip
+!docs/**/*.zip
+
+# Local handoff copy kept outside the repo tree (versioned copy lives in docs/)
+/SQLSmith_COMPLETE_PROJECT_HANDOFF_LOCAL_COLAB_CLAUDE.md
+
+# --- Python ---
+__pycache__/
+*.py[cod]
+*.egg-info/
+.eggs/
+build/
+dist/
+.venv/
+venv/
+.pytest_cache/
+.ruff_cache/
+.mypy_cache/
+.coverage
+coverage.xml
+htmlcov/
+
+# --- Notebooks / editors / OS ---
+.ipynb_checkpoints/
+.DS_Store
+.idea/
+.vscode/
+*.swp
+
+# --- Runtime output ---
+audit*.jsonl
+*.log
