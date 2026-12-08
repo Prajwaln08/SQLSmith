@@ -1,233 +1,146 @@
 # SQLSmith
 
-**On-premises text-to-SQL analytics copilot using small open language models**
+**Privacy-first text-to-SQL: fine-tuned open-weight Qwen2.5-Coder models behind an entitlement-aware, read-only SQL gateway.**
 
-> **Status: in progress.** Milestones A and B are done: baselines, a clean training set, and QLoRA fine-tuning of both models, scored on the full Spider dev set. Fine-tuning lifted **Qwen 1.5B from 42.5% to 59.4%** (+16.9 points) and **Qwen 7B from 73.2% to 75.1%** (+1.9 points). DPO, schema linking, self-correction and optimised serving are next. See [Progress](#progress) and [Roadmap](#roadmap).
->
-> *Last updated: 25 November 2026.*
+[![ci](https://github.com/Prajwaln08/SQLSmith/actions/workflows/ci.yml/badge.svg)](https://github.com/Prajwaln08/SQLSmith/actions/workflows/ci.yml)
+[![security](https://github.com/Prajwaln08/SQLSmith/actions/workflows/security.yml/badge.svg)](https://github.com/Prajwaln08/SQLSmith/actions/workflows/security.yml)
+![python](https://img.shields.io/badge/python-3.11%20%7C%203.12%20%7C%203.13-blue)
+![license](https://img.shields.io/badge/license-MIT-green)
+![status](https://img.shields.io/badge/status-research%20%C2%B7%20PRODUCTION__NO__GO-orange)
 
-## The problem
+Banks, insurers and hospitals often cannot send their schemas or data to an external LLM API. SQLSmith asks whether a **1.5B–7B open model running on one GPU inside the network** can answer analysts' questions in SQL, and whether it can be wrapped in controls a security team would accept.
 
-Business teams in banks, insurers and hospitals often wait days for an analyst to answer simple data questions such as *"How many patients enrolled last month, by clinic?"*. Large API models can write that SQL, but many of these companies are not allowed to send their database schemas or data to an external LLM provider.
+It has two halves:
 
-SQLSmith asks one question: **can a 1.5B to 7B open model, running on one GPU inside the company network, get close to frontier-model accuracy at a fraction of the cost?**
+1. **Research (36 notebooks, Milestones A–G):** baselines, QLoRA fine-tuning (V1→V3), database-disjoint Spider + BIRD training data, a sealed 828-question holdout, paired bootstrap statistics, serving benchmarks and threat modelling.
+2. **Engineering (`src/sqlsmith`):** a tested FastAPI gateway where **the model only proposes SQL**. The proposal is untrusted. It must pass an AST policy, per-user table/column entitlements, and a read-only SQLite authorizer before anything runs.
 
-**Who it helps**
+| A permitted question | A blocked one: the model asked for a column alice may not read |
+| --- | --- |
+| ![Allowed query](docs/assets/demo-allowed.png) | ![Denied query](docs/assets/demo-denied.png) |
 
-- **Business users** (managers, operations, finance, clinical leads) get answers in seconds instead of waiting in an analyst's queue.
-- **BI and analytics teams** spend less time on repetitive ad-hoc queries and more on real analysis.
-- **Security and compliance teams** keep data, schemas and queries inside their own network, with no external API calls.
+---
 
-**What the problem costs today:** analyst hours spent on repetitive queries, slower decisions, and either large API bills or compliance risk.
+## Try it in two minutes (CPU only, no model download)
 
-## How it will be used
+```bash
+git clone https://github.com/Prajwaln08/SQLSmith.git && cd SQLSmith
+python3 -m venv .venv && source .venv/bin/activate      # Windows: .venv\Scripts\Activate.ps1
+pip install -e ".[dev]"
 
-```
-Business user asks a question in plain English
-        |
-        v
-SQLSmith (open model on one GPU, inside the company network)
-  1. Schema linking: finds the tables and columns the question needs
-  2. Generates SQL with a fine-tuned small model
-  3. Runs the SQL read-only; if it fails, retries with the error message
-        |
-        v
-Answer table + the SQL it ran (so an analyst can check it)
+sqlsmith demo      # end-to-end walkthrough in the terminal
+sqlsmith serve     # demo UI on http://127.0.0.1:8000  ·  API docs on /docs
+pytest -q          # the full suite runs in about a second
 ```
 
-The planned FastAPI service will let a BI tool, a chat app or an internal portal send a question and get back the SQL, the result and the time taken.
+Or with Docker (the container is hardened: read-only root filesystem, non-root, no capabilities, loopback only):
 
-## Approach
+```bash
+docker compose -f deployment/docker/compose.local.yaml up --build
+```
 
-1. **Build training data.** Use Spider (and later BIRD) training questions. Optionally distil extra examples from a frontier model, keeping only SQL whose execution result matches the gold result.
-2. **Fine-tune.** Train Qwen2.5-Coder 1.5B and 7B with **QLoRA** (4-bit base model with LoRA adapters), then try **DPO** with pairs of correct and incorrect SQL.
-3. **Improve at inference time.** Add **schema linking** (show the model only the relevant tables) and a **self-correction loop** that re-runs failed SQL with the database error message.
-4. **Serve cheaply.** Serve with **vLLM**, quantise to **AWQ or GGUF**, and measure tokens per second, p95 latency and cost per 1,000 queries against a frontier API model.
+The default **mock backend** answers the demo questions deterministically on CPU. Some of its mappings are deliberately hostile (a restricted column, a payroll table, `DROP TABLE`). They show the gateway stays safe even when the model proposes something it must not run. The real backend (`SQLSMITH_BACKEND=qwen`) loads Qwen2.5-Coder + a LoRA adapter in 4-bit on an NVIDIA GPU, after checking the adapter against a pinned SHA-256.
 
-## Progress
+---
 
-| Milestone | What it covers | Status |
-| --- | --- | :---: |
-| A. Baselines | Qwen2.5-Coder 1.5B and 7B on Spider with the official test-suite evaluator, plus error analysis | Done |
-| A.1 Full benchmark | All 1,034 Spider dev questions for both models | Done |
-| B.1 SFT dataset | Clean, database-disjoint training and validation sets | Done |
-| B.2 QLoRA 1.5B | First fine-tuning run (250 steps) | Done |
-| B.3 QLoRA 7B | Fine-tuning on a 16 GB T4 (200 steps) | Done |
-| B.4 Fine-tuned evaluation | Base vs fine-tuned on the full Spider dev set | Done |
-| C. DPO | Preference tuning on correct vs incorrect SQL | Planned |
-| D. Schema linking + self-correction | Inference-time improvements | Planned |
-| E. Serving and cost | vLLM, AWQ / GGUF, latency and cost per 1K queries | Planned |
-| F. BIRD + healthcare set | Harder benchmark and a small synthetic healthcare schema | Planned |
+## How a request flows
 
-## Results so far
+```mermaid
+flowchart LR
+    U[Caller<br/>API key + tenant] --> A[Authenticate<br/>bind tenant]
+    A --> R[Rate limit<br/>admission gate]
+    R --> S[Entitled schema<br/>only granted columns]
+    S --> M[Model proposes SQL<br/><i>untrusted</i>]
+    M --> P[Gate 1 · AST policy<br/>one SELECT, entitled tables,<br/>no comments/PRAGMA/ATTACH]
+    P --> D[Gate 2 · SQLite mode=ro<br/>query_only + column-level<br/>authorizer, deadline, caps]
+    D --> O[Bounded result<br/>+ redacted audit event]
+```
 
-### Headline: fine-tuned vs base, official Spider 1.0 dev set (1,034 questions)
+What the design guarantees, and which tests prove it:
 
-Same frozen prompt, greedy decoding, 4-bit inference on one T4, and the same pinned official evaluator for all four runs. The re-scored baselines match Notebook 06 exactly, so the comparison is like for like.
+| Property | How | Tests |
+| --- | --- | --- |
+| The model never sees what the user can't read | Prompt schema is rendered from the user's grants only | `tests/unit/test_components.py` |
+| Writes, DDL, `ATTACH`, `PRAGMA`, comments and multiple statements never run | sqlglot AST gate **and** SQLite authorizer deny-by-default | `test_sql_policy.py`, `test_executor.py` |
+| Column entitlements hold through `*`, aliases, `WHERE`/`ORDER BY`/`GROUP BY` and subqueries | Enforced by the **database engine**, not re-implemented in Python | `test_executor.py` (runs *without* the AST gate) |
+| A caller can't switch tenants | Tenant header must match the tenant bound to the key | `tests/integration/test_api.py` |
+| The API isn't a schema-probing oracle | "unauthorized" and "doesn't exist" return the same `query_rejected` | `tests/security/test_gates.py` |
+| Audit logs hold no SQL, questions, keys or row values | Fixed schema of hashes and reason codes | `tests/security/test_gates.py` |
+| Bounded cost | Rate limit, admission gate, query deadline, row and byte caps | `test_api.py`, `test_executor.py` |
+| It can't be switched to "production" by config | `SQLSMITH_ENV=production` and `SQLSMITH_PRODUCTION_APPROVED=true` both refuse to start | `test_gates.py` |
 
-| Model | Base | QLoRA fine-tuned | Change |
-| --- | :---: | :---: | :---: |
-| Qwen2.5-Coder-1.5B-Instruct | 42.5% | **59.4%** | **+16.9 points** |
-| Qwen2.5-Coder-7B-Instruct | 73.2% | **75.1%** | **+1.9 points** |
+The SQL policy and authorizer test matrices are carried over from the research notebooks (N33: 5 positive, 10 authorization and 12 unsafe-SQL cases; N34: a 20-case adversarial matrix, resource limits, and 64 concurrent tenant-isolation checks). Details: [Architecture](docs/ARCHITECTURE.md) · [Security model](docs/SECURITY_MODEL.md).
 
-**By difficulty**
+---
 
-| Model | Easy (248) | Medium (446) | Hard (174) | Extra hard (166) |
-| --- | :---: | :---: | :---: | :---: |
-| 1.5B base | 65.3% | 40.8% | 25.9% | 30.1% |
-| 1.5B fine-tuned | **83.1%** | **61.2%** | **42.5%** | **36.7%** |
-| 7B base | 88.3% | 78.0% | 65.5% | 45.8% |
-| 7B fine-tuned | **89.5%** | **80.5%** | 64.4% | **50.6%** |
+## Research results
 
-**Speed (generation on one T4, adapter attached but not merged)**
+All scores are execution-based. Full context, caveats and per-difficulty breakdowns are in the [model card](docs/MODEL_CARD.md).
 
-| Model | Mean latency | p95 latency | Tokens / second |
-| --- | :---: | :---: | :---: |
-| 1.5B base | 1.81 s | 3.29 s | 20.2 |
-| 1.5B fine-tuned | 3.61 s | 7.58 s | 9.3 |
-| 7B base | 1.90 s | 3.67 s | 15.0 |
-| 7B fine-tuned | 3.91 s | 8.47 s | 8.1 |
+**Spider 1.0 dev** (1,034 questions, official test-suite evaluator, `--etype exec`) and **BIRD dev** (1,534 questions):
 
-**What this shows**
+| Model | Spider base | Spider V1 | Spider V2 | BIRD base | BIRD V1 | BIRD V2 |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: |
+| Qwen2.5-Coder-1.5B | 42.50 | 59.38 | **60.90** | 21.97 | **26.21** | 25.10 |
+| Qwen2.5-Coder-7B | 73.20 | **75.15** | 74.80 | **51.43** | 48.83 | 48.57 |
 
-- **The small model gains the most.** Fine-tuning closed **55% of the gap** between the 1.5B and 7B base models (16.9 of 30.7 points), with gains at every difficulty level.
-- **The 7B model gains less.** It improved on easy, medium and extra-hard questions, but dropped 1.1 points on hard ones. Its run was also lighter (LoRA rank 8, 200 steps, 1,024-token cap) to fit a T4, so the two gains are not a like-for-like comparison of model size.
-- **Latency roughly doubled** with the LoRA adapter running unmerged on the 4-bit base model. Merging the adapter and serving with vLLM (Milestone E) are meant to recover this.
-- No empty predictions in any of the four runs. A paired significance test on per-question results has not been run yet, so the +1.9-point 7B gain should be read with care.
+Fine-tuning on Spider alone lifted the 1.5B model by about 17 points, but the 7B model *lost* ground on BIRD. That regression motivated **V3**: a mixed Spider + BIRD recipe, with BIRD split by database and an 828-question holdout sealed before training.
 
-### Baseline: official Spider 1.0 dev set (1,034 questions)
+**V3 on the sealed internal holdout** (828 questions from BIRD *training* databases never seen in training; SQLite result agreement, **not** official BIRD test accuracy):
 
-Execution accuracy with the official [test-suite evaluator](https://github.com/taoyds/test-suite-sql-eval) (`--etype exec`), full schema in the prompt, no examples, no fine-tuning. Both models run in 4-bit on a single Colab T4 GPU.
+| Model | Correct / 828 | Agreement | Δ vs base (95% DB-cluster bootstrap CI) |
+| --- | ---: | ---: | --- |
+| 1.5B base → **1.5B V3 natural** | 178 → **229** | 21.50% → **27.66%** | **+6.16 pp [+1.99, +10.67]** |
+| 7B base → **7B V3 natural** | 481 → **495** | 58.09% → **59.78%** | +1.69 pp [−0.70, +4.13]: *not decisive* |
 
-| Model | Execution accuracy | Mean latency | p95 latency | Tokens / second |
-| --- | :---: | :---: | :---: | :---: |
-| Qwen2.5-Coder-1.5B-Instruct | **42.5%** | 1.81 s | 3.29 s | 20.2 |
-| Qwen2.5-Coder-7B-Instruct | **73.2%** | 1.90 s | 3.67 s | 15.0 |
+**Serving on one T4** (N25, frozen 32-question workload, 4-bit): 7B V3 had p50 6.4 s, p95 10.1 s and a 6.6 GiB VRAM peak; 1.5B V3 had p50 6.6 s and a 1.5 GiB peak. These figures depend on the workload and hardware; they are not SLAs.
 
-**Qwen 7B by difficulty**
+The honest summary: **the small model benefits clearly from fine-tuning; for 7B, fine-tuning is at best a small improvement, and the main value of the project is the gated serving architecture around it.**
 
-| Easy (248) | Medium (446) | Hard (174) | Extra hard (166) |
-| :---: | :---: | :---: | :---: |
-| 88.3% | 78.0% | 65.5% | 45.8% |
+---
 
-The 7B model peaks at about 6.6 GiB of GPU memory, so it fits comfortably on a 16 GB card.
+## Status: research complete, production NO-GO
 
-### Error analysis (first 50 questions, 1.5B model)
-
-26 failed queries were reviewed by hand. The most common causes:
-
-- **Invalid column references (12):** the model used a column that does not exist in the table it chose.
-- **Wrong table, join or aggregation (6):** for example an unnecessary join, or aggregating after the wrong join.
-- **Validator rejections (5):** queries rejected by the query validator before or during replay.
-- **Other (3):** wrong meaning of a term, wrong column order, and one possible issue in the benchmark's reference answer.
-
-These findings shaped the roadmap: invalid columns point to **schema linking**, and runtime errors point to a **self-correction loop**.
-
-### Fine-tuning dataset
-
-| Step | Result |
+| Done and evidenced | Open (all nine production control categories) |
 | --- | --- |
-| Spider training questions (`train_spider` + `train_others`) | 8,659 |
-| After removing exact duplicates | 8,651 |
-| After checking every gold query compiles in read-only SQLite | 8,648 |
-| **Training split** | **7,931 examples, 131 databases** |
-| **Validation split** (split by database, not by question) | **717 examples, 15 databases** |
-| Spider dev set (held out for final scoring only) | 1,034 examples, 20 databases |
+| Baselines, V1–V3 training, holdout evaluation, statistics | OIDC/IAM instead of API keys (IAM-01) |
+| Qwen 7B/1.5B real inference in Colab (N27/N32) | PostgreSQL roles + RLS instead of SQLite fixtures (DB-02) |
+| Tested gateway package, CPU container, CI | Hard (process-isolated) query deadlines (RES-03) |
+| STRIDE threat model, risk matrix, synthetic adversarial tests | TLS, distributed rate limiting, secret rotation (NET-04) |
+| Artifact registry, hashing, copy-verify and restore tooling | **Real GPU Docker host run**: recipe ready, never executed (CAP-08) |
+| | Independent security review; real permission scenarios (SQL-06, REAL-09) |
 
-Checks pass for no database overlap between training, validation and dev, so the model is never scored on a database it trained on.
+The full list and the evidence for each item are in [docs/SECURITY_MODEL.md](docs/SECURITY_MODEL.md) and [docs/DEPLOYMENT.md](docs/DEPLOYMENT.md).
 
-### QLoRA training runs
+---
 
-Both runs use a 4-bit NF4 base model with LoRA adapters on all attention and MLP projections, the same database-disjoint training set from Notebook 07, and loss on the SQL answer tokens only (so the model is not rewarded for repeating the question or schema). Long examples are dropped, never truncated.
+## Repository map
 
-| Setting | Qwen 1.5B (Notebook 08) | Qwen 7B (Notebook 09) |
-| --- | :---: | :---: |
-| LoRA rank / alpha | 16 / 32 | 8 / 16 |
-| Trainable parameters | **18.5M (1.18%)** | **20.2M (0.26%)** |
-| Max sequence length | 1,536 tokens | 1,024 tokens |
-| Training examples kept | 7,849 (82 too long) | 7,849 (82 too long) |
-| Learning rate | 2e-4, cosine | 1e-4, cosine |
-| Effective batch size | 8 | 16 |
-| Steps (share of one epoch) | 250 (0.25) | 200 (0.41) |
-| Training time on a T4 | about 26 minutes | about 1 hour 54 minutes |
-| Peak GPU memory | 3.8 GiB | 10.3 GiB |
-| Final training loss | 0.191 | 0.135 |
-| Validation loss | 0.202 (128 examples) | 0.104 (58 examples, 14 of 15 databases) |
+```text
+src/sqlsmith/          api/ (FastAPI app, contracts, pipeline) · security/ (AST policy, identity,
+                       entitlements, rate limits) · execution/ (read-only SQLite) · catalog/ ·
+                       inference/ (prompt contract, mock, Qwen+PEFT) · observability/ · artifacts/
+tests/                 unit · integration · security · contracts · opt-in GPU smoke
+notebooks/             01–36: the complete research record, unchanged (see docs/RESEARCH_HISTORY.md)
+configs/               model registry, example entitlements, environment profiles
+artifacts/manifests/   registry of the >100 GB of models/data kept OUTSIDE Git
+deployment/docker/     CPU image + compose (verified) · GPU image + compose (not yet verified)
+scripts/               smoke tests, Drive inventory, backup/verify/restore checks
+docs/                  architecture, security, model card, runbooks, ADRs, migration audit
+```
 
-The 7B settings were reduced on purpose to fit a 16 GB T4 (gradient checkpointing, micro-batch 1). 7B validation loss settled at 0.104 to 0.105 from step 150 to step 200 with no upward trend, so the run showed no sign of over-fitting within this budget. Loss is not accuracy: the execution scores above come from Notebook 10.
+## Documentation
 
-## Evaluation rules
-
-- **Execution accuracy, not string match.** A query counts as correct if it returns the right result on the official test-suite databases.
-- **No leakage.** The Spider dev set is never used for training or for choosing checkpoints, and gold SQL is never shown in the prompt.
-- **Same prompt and settings** for every model, so differences come from the model, not the setup.
-- **Frozen baselines.** Fine-tuned models are scored with the same prompt, decoding, evaluator commit and test-suite databases as the baselines, and the baselines are re-scored in the same run as a check.
-- **Honest uncertainty.** Small samples are reported with Wilson 95% intervals. Significance is only claimed after a paired test on per-question results.
-
-## Roadmap
-
-- [x] Finish the 7B QLoRA run and score both fine-tuned models on the full Spider dev set
-- [ ] Paired significance test (McNemar) on per-question results, base vs fine-tuned
-- [ ] Error analysis of the fine-tuned models, including the 7B drop on hard questions
-- [ ] Longer or higher-rank 7B run on a larger GPU, to match the 1.5B settings
-- [ ] Ablation table: base, +SFT, +DPO, +schema linking, +self-correction
-- [ ] Error taxonomy before and after each step (wrong join, wrong aggregation, hallucinated column)
-- [ ] Serve with vLLM; compare AWQ and GGUF quantisation on speed, memory and accuracy
-- [ ] Cost and quality chart against a frontier API model (cost per 1,000 queries vs accuracy)
-- [ ] BIRD benchmark and a small set of hard healthcare-style questions on a synthetic schema
-- [ ] FastAPI service with read-only database access
-
-**Business metrics to report:** share of business questions answered correctly without an analyst, cost per 1,000 queries, and time to answer.
-
-## Notebooks
-
-| # | Notebook | Purpose |
-| :---: | --- | --- |
-| 01 | [SQLSmith_Baseline](notebooks/01_SQLSmith_Baseline.ipynb) | First 1.5B baseline on 50 Spider questions |
-| 02 | [Spider_Error_Analysis](notebooks/02_Spider_Error_Analysis.ipynb) | Hand review of failed queries |
-| 03 | [Spider_Official_Evaluation](notebooks/03_Spider_Official_Evaluation.ipynb) | Official test-suite evaluator set-up |
-| 04 | [Qwen_7B_Baseline](notebooks/04_Qwen_7B_Baseline.ipynb) | 7B baseline on the same 50 questions |
-| 05 | [Milestone_A_Report](notebooks/05_Milestone_A_Report.ipynb) | 1.5B vs 7B report with intervals and charts |
-| 06 | [Full_Spider_Benchmark](notebooks/06_Full_Spider_Benchmark.ipynb) | Both models on all 1,034 dev questions |
-| 07 | [SFT_Dataset_Preparation](notebooks/07_SFT_Dataset_Preparation.ipynb) | Clean, database-disjoint training data |
-| 08 | [QLoRA_SFT_1_5B](notebooks/08_QLoRA_SFT_1_5B.ipynb) | QLoRA fine-tuning of the 1.5B model |
-| 09 | [QLoRA_SFT_7B](notebooks/09_QLoRA_SFT_7B.ipynb) | QLoRA fine-tuning of the 7B model (200 steps) |
-| 10 | [SFT_Comparative_Evaluation](notebooks/10_SFT_Comparative_Evaluation.ipynb) | Base vs fine-tuned, official evaluation of all four runs |
-
-## Tech stack
-
-| Purpose | Tools |
+| | |
 | --- | --- |
-| Models | Qwen2.5-Coder 1.5B and 7B Instruct |
-| Fine-tuning | PyTorch, Hugging Face Transformers, PEFT (LoRA / QLoRA), bitsandbytes; TRL and Unsloth planned for DPO |
-| Evaluation | Official Spider test-suite evaluator, SQLite, sqlglot, pandas |
-| Serving (planned) | vLLM, AWQ / GGUF quantisation, FastAPI, DuckDB or PostgreSQL |
-| Tracking | Google Drive artifacts with checksums; Weights & Biases planned |
-| Hardware | Google Colab T4 (16 GB); an A10 or L4 is enough for the later stages |
+| [Architecture](docs/ARCHITECTURE.md) | Pipeline, modules, error codes, configuration |
+| [Security model](docs/SECURITY_MODEL.md) | Threats, the nine control categories, what is and isn't covered |
+| [Model card](docs/MODEL_CARD.md) | Models, data, prompt, results and their caveats |
+| [Research history](docs/RESEARCH_HISTORY.md) | Milestones A–G and the notebook index |
+| [Local development](docs/LOCAL_DEVELOPMENT.md) · [Colab GPU runbook](docs/COLAB_GPU_RUNBOOK.md) | Running it |
+| [Deployment](docs/DEPLOYMENT.md) · [Artifacts & migration](docs/ARTIFACTS_AND_MIGRATION.md) | Testing ladder, containers, backups, the Drive deletion gate |
+| [Decisions (ADRs)](docs/decisions/) · [Migration audit](docs/MIGRATION_AUDIT.md) · [Changes](CHANGES.md) | Why things are the way they are |
 
-## Datasets
+## Licensing
 
-- [Spider 1.0](https://yale-lily.github.io/spider): cross-database text-to-SQL benchmark (CC BY-SA 4.0).
-- [BIRD](https://bird-bench.github.io/): larger, harder benchmark with real-world databases (planned).
-- A small synthetic healthcare schema with hard questions (planned). No real patient data is used.
-
-Raw dataset files are not stored in this repository. The notebooks download them.
-
-## Run it
-
-1. Open a notebook from the table above in Google Colab.
-2. Choose a **T4 GPU** runtime for generation and training notebooks; scoring and report notebooks run on CPU.
-3. Run the cells in order. Results are saved to your Google Drive with checksums so runs can resume after a disconnect.
-
-## Limitations
-
-- Results so far are on Spider only; BIRD and real business schemas are harder.
-- Spider dev scores are a development benchmark, not a production accuracy figure. Spider dev was never used for training or checkpoint choice, but it is not a hidden test set.
-- The 1.5B and 7B runs used different training settings, so their gains do not isolate the effect of model size.
-- Fine-tuned latency is measured with an unmerged adapter; it is not yet an optimised serving number.
-- Some GPU operations are not bit-for-bit reproducible across Colab sessions, even with fixed decoding.
-
-## Author
-
-**Prajwal Nerkar**, Data Scientist | AI/ML Engineer
-[LinkedIn](https://linkedin.com/in/prajwal-nerkar) · [GitHub](https://github.com/Prajwaln08)
+The code and docs are [MIT](LICENSE). **No datasets or model weights are in this repository.** Spider and BIRD (CC BY-SA 4.0) and Qwen2.5-Coder keep their own licenses. Check them before any redistribution or commercial use.
