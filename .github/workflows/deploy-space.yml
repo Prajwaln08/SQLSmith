@@ -1,0 +1,39 @@
+name: deploy-space
+
+# Redeploys the public demo (Hugging Face Space) after CI-tested code lands on main.
+# Needs repository variable HF_SPACE (e.g. OWNER/sqlsmith) and secret HF_TOKEN (write access to
+# that Space only). Skips quietly when they are not configured, e.g. on forks.
+on:
+  push:
+    branches: [main]
+    paths:
+      - "src/**"
+      - "pyproject.toml"
+      - "deployment/huggingface/**"
+      - "deployment/docker/Dockerfile.demo"
+      - "scripts/deploy_hf_space.py"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: deploy-space
+  cancel-in-progress: false
+
+jobs:
+  deploy:
+    if: ${{ vars.HF_SPACE != '' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: pip install huggingface_hub==2.6.0
+      - name: Deploy
+        env:
+          HF_TOKEN: ${{ secrets.HF_TOKEN }}
+          HF_SPACE: ${{ vars.HF_SPACE }}
+        run: python scripts/deploy_hf_space.py --space "$HF_SPACE" --revision "${GITHUB_SHA::7}"

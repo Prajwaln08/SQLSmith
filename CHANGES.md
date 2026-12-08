@@ -1,5 +1,16 @@
 # Changes
 
+## Unreleased
+
+### Added
+- `SQLSMITH_ENV=demo`, a locked-down public showcase mode: mock backend, built-in synthetic
+  tenants and per-process demo keys only; no `/metrics`; framing allowed only by huggingface.co.
+- `deployment/docker/Dockerfile.demo` and a Render Blueprint (`render.yaml`) for the public demo,
+  redeployed by Render on every push to `main`.
+- A Hugging Face Docker Space bundle (`deployment/huggingface/`), `scripts/deploy_hf_space.py`
+  and a `deploy-space` workflow, kept as an alternative host (Docker Spaces need HF PRO).
+- `scripts/smoke_local.py` understands demo mode and checks that `/metrics` is absent there.
+
 ## 0.7.0 (2026-12-08): local-first engineering package
 
 This release turns the Colab research record into a runnable, tested, documented repository. **No notebook,

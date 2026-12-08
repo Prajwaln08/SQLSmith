@@ -98,6 +98,8 @@ def create_app(
     app.state.gateway = gateway
     app.state.demo_keys = demo_keys
     ui_enabled = settings.demo_mode and settings.enable_demo_ui
+    # The hosted showcase is embedded by its Hugging Face Space page; everything else forbids framing.
+    frame_ancestors = "https://huggingface.co" if settings.public_demo else "'none'"
 
     # ---- error handling ---------------------------------------------------------------------
     @app.exception_handler(ApiError)
@@ -130,7 +132,8 @@ def create_app(
         if request.url.path == "/" or request.url.path.startswith("/static"):
             response.headers["Content-Security-Policy"] = (
                 "default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self' data:; "
-                "connect-src 'self'; frame-ancestors 'none'; base-uri 'none'; form-action 'none'"
+                f"connect-src 'self'; frame-ancestors {frame_ancestors}; base-uri 'none'; "
+                "form-action 'none'"
             )
         return response
 
@@ -159,12 +162,16 @@ def create_app(
             tenants=len(store.tenant_databases),
         )
 
-    @app.get("/metrics", tags=["ops"], responses={401: {"model": ErrorResponse}})
-    def metrics(x_api_key: str | None = Header(default=None)):
-        """Prometheus metrics. Requires a valid API key; never expose publicly."""
-        if gateway.auth.authenticate(x_api_key) is None:
-            return _error(401, "n/a", "unauthenticated", "Missing or invalid API key")
-        return Response(generate_latest(gateway.metrics.registry), media_type=CONTENT_TYPE_LATEST)
+    if not settings.public_demo:  # demo keys are public there, so metrics would be too
+
+        @app.get("/metrics", tags=["ops"], responses={401: {"model": ErrorResponse}})
+        def metrics(x_api_key: str | None = Header(default=None)):
+            """Prometheus metrics. Requires a valid API key; never expose publicly."""
+            if gateway.auth.authenticate(x_api_key) is None:
+                return _error(401, "n/a", "unauthenticated", "Missing or invalid API key")
+            return Response(
+                generate_latest(gateway.metrics.registry), media_type=CONTENT_TYPE_LATEST
+            )
 
     # ---- data-plane endpoints -----------------------------------------------------------------
     @app.get("/v1/schema", response_model=SchemaResponse, responses=ERRORS, tags=["v1"])
@@ -299,7 +306,7 @@ def create_app(
 
         return run(ctx, work)
 
-    # ---- local demo UI (local/ci only, auto-generated synthetic credentials only) ------------
+    # ---- demo UI (local/ci/demo only, auto-generated synthetic credentials only) -------------
     if ui_enabled:
         app.mount("/static", StaticFiles(directory=STATIC_DIR), name="static")
 
