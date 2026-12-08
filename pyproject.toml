@@ -40,7 +40,7 @@ gpu = [
   "transformers>=4.55,<4.59",
   "peft>=0.17,<0.24",
   "accelerate>=1.8,<2",
-  "bitsandbytes>=0.46.1,<0.50",
+  "bitsandbytes>=0.46.1,<0.51",
   "safetensors>=0.4,<1",
 ]
 dev = [
