@@ -2,6 +2,8 @@
 
 import dataclasses
 import json
+import re
+from datetime import datetime
 
 import pytest
 from conftest import KEYS, headers, make_settings
@@ -108,8 +110,19 @@ def test_audit_events_are_redacted(tmp_path):
         assert set(dataclasses.asdict(event)) == AUDIT_FIELDS
     text = audit_file.read_text()
     assert len(text.splitlines()) == 14
-    for marker in SENSITIVE:
-        assert marker not in text, marker
+    # IDs, digests, timestamps and timings can contain any digit run (e.g. "9999") by chance, so
+    # they are checked for shape/type; the text fields must not contain any sensitive marker.
+    opaque = {"request_id", "principal_hash", "tenant_hash", "question_sha256", "sql_sha256"}
+    for line in text.splitlines():
+        record = json.loads(line)
+        for field in opaque:
+            value = record[field]
+            assert value is None or re.fullmatch(r"[0-9a-f]{16,64}", value), (field, value)
+        assert isinstance(record["elapsed_ms"], int | float)
+        datetime.fromisoformat(record["timestamp_utc"])
+        readable = json.dumps({k: record[k] for k in ("route", "outcome", "reason", "backend")})
+        for marker in SENSITIVE:
+            assert marker not in readable, marker
     reasons = {json.loads(line)["reason"] for line in text.splitlines()}
     # Precise internal reasons are kept for forensics even though the API collapses them.
     assert {
