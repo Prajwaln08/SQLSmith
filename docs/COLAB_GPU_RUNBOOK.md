@@ -46,17 +46,15 @@ before pinning it. **Pin only a hash you have computed from the bytes and matche
 Switch the runtime to a T4 GPU, re-run step 1, then:
 
 ```python
-os.environ.update(
-    {
-        "SQLSMITH_ENV": "colab",
-        "SQLSMITH_BACKEND": "qwen",
-        "SQLSMITH_MODEL_ID": "Qwen/Qwen2.5-Coder-7B-Instruct",
-        "SQLSMITH_ADAPTER_REL": "models/sft_v3/V3-02/main_400/best_adapter",
-        "SQLSMITH_EXPECTED_ADAPTER_SHA256": "<pinned 64-hex value>",
-        "SQLSMITH_API_KEYS": "alice:" + "colab-smoke-key-alice-000000",  # synthetic, session-only
-        "SQLSMITH_RUN_GPU_SMOKE": "1",
-    }
-)
+os.environ.update({
+    'SQLSMITH_ENV': 'colab',
+    'SQLSMITH_BACKEND': 'qwen',
+    'SQLSMITH_MODEL_ID': 'Qwen/Qwen2.5-Coder-7B-Instruct',
+    'SQLSMITH_ADAPTER_REL': 'models/sft_v3/V3-02/main_400/best_adapter',
+    'SQLSMITH_EXPECTED_ADAPTER_SHA256': '<pinned 64-hex value>',
+    'SQLSMITH_API_KEYS': 'alice:' + 'colab-smoke-key-alice-000000',  # synthetic, session-only
+    'SQLSMITH_RUN_GPU_SMOKE': '1',
+})
 ```
 
 ```bash
