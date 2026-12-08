@@ -3,13 +3,13 @@
 # (scripts/deploy_hf_space.py); both contain pyproject.toml, README.md, LICENSE and src/.
 # SQLSMITH_ENV=demo locks the gateway to the mock backend, built-in synthetic tenants and
 # per-process demo keys (see Settings.validate). PRODUCTION_NO_GO.
-FROM python:3.12-slim AS build
+FROM python:3.15-slim AS build
 WORKDIR /src
 COPY pyproject.toml README.md LICENSE ./
 COPY src ./src
 RUN pip wheel --no-cache-dir --wheel-dir /wheels .
 
-FROM python:3.12-slim
+FROM python:3.15-slim
 LABEL org.opencontainers.image.title="sqlsmith-space" \
       org.opencontainers.image.description="SQLSmith public demo (mock backend, synthetic data). PRODUCTION_NO_GO." \
       org.opencontainers.image.source="https://github.com/Prajwaln08/SQLSmith" \
