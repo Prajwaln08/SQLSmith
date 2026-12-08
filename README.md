@@ -25,13 +25,17 @@ It has two halves:
 
 ```bash
 git clone https://github.com/Prajwaln08/SQLSmith.git && cd SQLSmith
-python3 -m venv .venv && source .venv/bin/activate      # Windows: .venv\Scripts\Activate.ps1
+python3 -m venv .venv && source .venv/bin/activate
 pip install -e ".[dev]"
-
-sqlsmith demo      # end-to-end walkthrough in the terminal
-sqlsmith serve     # demo UI on http://127.0.0.1:8077  ·  API docs on /docs
-pytest -q          # the full suite runs in about a second
+sqlsmith demo
 ```
+
+`sqlsmith demo` runs the whole pipeline in your terminal. On Windows, activate with `.venv\Scripts\Activate.ps1`.
+
+| Command | What it does |
+| --- | --- |
+| `sqlsmith serve` | Demo UI at http://127.0.0.1:8077 and API docs at `/docs`. Use `--port N` if 8077 is taken. |
+| `pytest -q` | Runs the full test suite (about a second) |
 
 Or with Docker (the container is hardened: read-only root filesystem, non-root, no capabilities, loopback only):
 

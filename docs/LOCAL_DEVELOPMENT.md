@@ -15,9 +15,12 @@ cd SQLSmith
 python3 -m venv .venv && source .venv/bin/activate
 python -m pip install --upgrade pip
 pip install -e '.[dev]'
-pytest -q                 # unit + integration + security + contract tests (GPU test is skipped)
-sqlsmith demo             # in-process end-to-end walkthrough, prints ALLOW/DENY per question
-sqlsmith serve            # http://127.0.0.1:8077/  (demo UI) and /docs (OpenAPI)
+# unit + integration + security + contract tests (GPU test is skipped)
+pytest -q
+# in-process end-to-end walkthrough, prints ALLOW/DENY per question
+sqlsmith demo
+# http://127.0.0.1:8077/  (demo UI) and /docs (OpenAPI)
+sqlsmith serve
 ```
 
 With [uv](https://docs.astral.sh/uv/):
@@ -65,7 +68,8 @@ questions are designed to be **denied**, which is the point of the demo.
 ```bash
 docker compose -f deployment/docker/compose.local.yaml up --build
 # demo keys appear in the container log; UI at http://127.0.0.1:8077/
-python scripts/smoke_local.py --url http://127.0.0.1:8077   # 11 black-box checks
+# 11 black-box checks
+python scripts/smoke_local.py --url http://127.0.0.1:8077
 docker compose -f deployment/docker/compose.local.yaml down
 ```
 
@@ -93,9 +97,12 @@ Never commit `.env`; it is ignored by Git and by the Docker build context.
 ## Tests and quality gates
 
 ```bash
-pytest -q                                   # full CPU suite
-pytest -q tests/security                     # configuration gates, redaction, oracle tests
-pytest -q --cov=sqlsmith --cov-report=term   # coverage
+# full CPU suite
+pytest -q
+# configuration gates, redaction, oracle tests
+pytest -q tests/security
+# coverage
+pytest -q --cov=sqlsmith --cov-report=term
 ruff check src tests && ruff format --check src tests
 ```
 
@@ -120,6 +127,9 @@ coverage, a CPU image build and `scripts/smoke_local.py` against the container.
   `scripts/smoke_local.py --url http://127.0.0.1:18080`. Find the owner with
   `lsof -nP -iTCP:8077 -sTCP:LISTEN` (macOS/Linux). The smoke script refuses to test a service
   whose `/health` is not SQLSmith.
+- **zsh: `unrecognized arguments: # …` or `command not found: #`:** interactive zsh does not treat
+  `#` as a comment by default. Paste only the command lines, or run `setopt interactive_comments`
+  (add it to `~/.zshrc` to make it permanent).
 - **`Refusing to bind 0.0.0.0`:** intended. Non-loopback binds need
   `SQLSMITH_ENABLE_PUBLIC_LISTENER=true` and belong only inside an isolated container network.
 - **`ConfigError: SQLSMITH_API_KEYS is required outside local/ci`:** set keys, or use `SQLSMITH_ENV=local`.
