@@ -134,3 +134,15 @@ def test_unauthorized_and_nonexistent_references_look_identical(client):
     does_not_exist = probe("SELECT no_such_column FROM customers")
     assert exists_but_denied == does_not_exist
     assert probe("SELECT x FROM internal_payroll") == probe("SELECT x FROM no_such_table")
+
+
+def test_serve_refuses_port_already_in_use(capsys):
+    import socket
+
+    with socket.socket() as other_service:
+        other_service.bind(("127.0.0.1", 0))
+        other_service.listen()
+        busy = other_service.getsockname()[1]
+        assert cli_main(["serve", "--port", str(busy)]) == 2
+    err = capsys.readouterr().err
+    assert f"Port {busy} is already in use" in err and "sqlsmith serve --port" in err

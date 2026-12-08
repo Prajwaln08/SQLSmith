@@ -143,7 +143,7 @@ Metrics: `sqlsmith_requests_total{route,reason}`, `sqlsmith_request_duration_sec
 |---|---|---|
 | `SQLSMITH_ENV` | `local` | `local`, `ci`, `colab`, `staging`; `production` is refused |
 | `SQLSMITH_BACKEND` | `mock` | `mock` (local/ci/colab only) or `qwen` |
-| `SQLSMITH_HOST` / `SQLSMITH_PORT` | `127.0.0.1` / `8000` | non-loopback refused unless … |
+| `SQLSMITH_HOST` / `SQLSMITH_PORT` | `127.0.0.1` / `8077` | non-loopback refused unless … |
 | `SQLSMITH_ENABLE_PUBLIC_LISTENER` | `false` | … this is `true` (containers only) |
 | `SQLSMITH_ARTIFACT_ROOT` | none | root for logical artifact paths |
 | `SQLSMITH_MODEL_ID` | `Qwen/Qwen2.5-Coder-7B-Instruct` | base model |

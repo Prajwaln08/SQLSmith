@@ -2,7 +2,7 @@
 """Black-box smoke test of a running CPU gateway (local process or container). Stdlib only.
 
     sqlsmith serve &                      # or: docker compose -f deployment/docker/compose.local.yaml up -d
-    python scripts/smoke_local.py [--url http://127.0.0.1:8000] [--wait 30]
+    python scripts/smoke_local.py [--url http://127.0.0.1:8077] [--wait 30]
 
 Uses the demo session (local/ci only) to obtain the per-process synthetic keys.
 Exits non-zero on the first failed expectation.
@@ -37,7 +37,7 @@ def call(url: str, path: str, body: dict | None = None, headers: dict | None = N
 
 def main() -> int:
     ap = argparse.ArgumentParser()
-    ap.add_argument("--url", default="http://127.0.0.1:8000")
+    ap.add_argument("--url", default="http://127.0.0.1:8077")
     ap.add_argument("--wait", type=float, default=30.0, help="seconds to wait for /health")
     args = ap.parse_args()
     url = args.url.rstrip("/")

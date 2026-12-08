@@ -29,7 +29,7 @@ python3 -m venv .venv && source .venv/bin/activate      # Windows: .venv\Scripts
 pip install -e ".[dev]"
 
 sqlsmith demo      # end-to-end walkthrough in the terminal
-sqlsmith serve     # demo UI on http://127.0.0.1:8000  ·  API docs on /docs
+sqlsmith serve     # demo UI on http://127.0.0.1:8077  ·  API docs on /docs
 pytest -q          # the full suite runs in about a second
 ```
 

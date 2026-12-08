@@ -22,7 +22,7 @@ CI runs Levels 0–3 on every push and PR. GPU levels are always explicit and op
 
 ```bash
 docker compose -f deployment/docker/compose.local.yaml up --build -d
-python scripts/smoke_local.py --url http://127.0.0.1:${SQLSMITH_HOST_PORT:-8000}
+python scripts/smoke_local.py --url http://127.0.0.1:${SQLSMITH_HOST_PORT:-8077}
 docker compose -f deployment/docker/compose.local.yaml down
 ```
 

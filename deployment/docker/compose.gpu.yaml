@@ -15,7 +15,7 @@ services:
     image: sqlsmith:gpu
     gpus: all
     ports:
-      - "127.0.0.1:${SQLSMITH_HOST_PORT:-8000}:8000"
+      - "127.0.0.1:${SQLSMITH_HOST_PORT:-8077}:8077"
     read_only: true
     tmpfs:
       - /tmp:rw,noexec,nosuid,size=2g,uid=10001,gid=10001
