@@ -1,0 +1,65 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>SQLSmith · research gateway demo</title>
+  <link rel="stylesheet" href="/static/style.css">
+  <script src="/static/app.js" defer></script>
+</head>
+<body>
+  <header class="top">
+    <div class="brand">
+      <span class="logo" aria-hidden="true">⌘</span>
+      <div>
+        <h1>SQLSmith</h1>
+        <p class="tag">Text-to-SQL behind an entitlement-aware, read-only SQL gateway</p>
+      </div>
+    </div>
+    <div class="badges">
+      <span class="badge warn" title="Research system. Nine production control categories remain open.">Research only · PRODUCTION_NO_GO</span>
+      <span class="badge" id="backend-badge">backend: …</span>
+      <span class="badge">synthetic data</span>
+    </div>
+  </header>
+
+  <main class="grid">
+    <section class="panel" aria-labelledby="who">
+      <h2 id="who">1 · Who is asking?</h2>
+      <p class="hint">Each principal is bound to one tenant database and a table/column grant. The model only ever sees this grant.</p>
+      <div id="principals" class="principals" role="radiogroup" aria-label="Principal"></div>
+
+      <h2>2 · Ask a question</h2>
+      <form id="ask">
+        <label class="sr" for="question">Question</label>
+        <input id="question" name="question" maxlength="500" autocomplete="off"
+               placeholder="e.g. Show total order amount by region" required>
+        <button type="submit" id="go">Run</button>
+      </form>
+      <div id="examples" class="examples" aria-label="Example questions"></div>
+
+      <details class="raw">
+        <summary>Or send raw SQL (same gates as model SQL)</summary>
+        <form id="raw-form">
+          <label class="sr" for="raw-sql">SQL</label>
+          <textarea id="raw-sql" rows="3" maxlength="4000" spellcheck="false">SELECT region FROM customers WHERE email IS NULL</textarea>
+          <button type="submit">Execute SQL</button>
+        </form>
+      </details>
+    </section>
+
+    <section class="panel" aria-labelledby="trace-title" aria-live="polite">
+      <h2 id="trace-title">3 · What the gateway did</h2>
+      <ol id="trace" class="trace"></ol>
+      <div id="sql-box" class="sql hidden"><div class="label">Proposed SQL (untrusted)</div><pre id="sql"></pre></div>
+      <div id="result" class="result"></div>
+      <p id="meta" class="meta"></p>
+    </section>
+  </main>
+
+  <footer>
+    <span>Mock backend answers the example questions deterministically; the gateway is identical for Qwen2.5-Coder + LoRA.</span>
+    <a href="/docs">OpenAPI docs</a>
+  </footer>
+</body>
+</html>
